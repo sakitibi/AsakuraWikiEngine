@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 # ソースファイル
 add_executable(wiki_runtime
     src/main.cpp
+    src/vm.cpp
 )
 
 target_link_options(wiki_runtime PRIVATE

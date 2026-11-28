@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Applications/AsakuraWikiEngine/src/compiler/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

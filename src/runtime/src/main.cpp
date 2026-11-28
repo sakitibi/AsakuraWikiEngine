@@ -1,6 +1,6 @@
 #include <emscripten/emscripten.h>
 #include <string>
-#include "vm.cpp"
+#include "vm.h"
 
 extern "C" {
     EMSCRIPTEN_KEEPALIVE

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -e
+
+# --- Emscripten環境設定 ---
+EMSDK_PATH="/Applications/AsakuraWikiEngine/src/compiler/emsdk"
+if [ -f "$EMSDK_PATH/emsdk_env.sh" ]; then
+    source "$EMSDK_PATH/emsdk_env.sh" > /dev/null 2>&1
+else
+    echo "エラー: emsdk_env.sh が見つかりません。"
+    exit 1
+fi
+
+mkdir -p build
+cd build
+
+echo "Configuring with Emscripten..."
+emcmake cmake ..
+
+echo "Building WebAssembly binary..."
+make
+
+if [ $? -eq 0 ]; then
+    cp ./wikic.wasm /Applications/AsakuraWikiEngine/web/public/wikic.wasm
+    cp ./wikic.js /Applications/AsakuraWikiEngine/web/public/wikic.js
+    echo "---------------------------------------"
+    echo "ビルド成功: public/wikic.js"
+    echo "ビルド成功: public/wikic.wasm"
+    echo "---------------------------------------"
+else
+    echo "ビルドに失敗しました。"
+    exit 1
+fi

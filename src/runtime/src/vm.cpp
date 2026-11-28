@@ -66,6 +66,11 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             ss << "<span style=\"font-size: " << sizeVal << "px;\">" << innerHtml << "</span>";
             return ss.str();
         }
+        case OpCode::Strikethrough: {
+            std::string innerHtml = render_node(design_color, data, size, offset);
+            ss << "<span class=\"strike-through\">" << innerHtml << "</span>";
+            return ss.str();
+        }
         case OpCode::Heading1: {
             std::string anchor = read_string(data, offset);
             std::string innerHtml = render_node(design_color, data, size, offset);
