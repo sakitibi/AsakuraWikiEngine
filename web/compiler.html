@@ -3,28 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wasm Compiler</title>
+    <title>Askr Compiler / Decompiler</title>
     <link rel="stylesheet" href="wiki_plugins.css">
 </head>
 <body>
-    <h1>Wasm Compiler</h1>
+    <h1 id="page-title">Askr Compiler</h1>
+
+    <div class="mode-switcher">
+        <button type="button" class="mode-btn active" id="mode-compile-btn">Compiler (.askr → .askb)</button>
+        <button type="button" class="mode-btn" id="mode-decompile-btn">Decompiler (.askb → .askr)</button>
+    </div>
+
     <div class="container">
-        <!-- 入力パネル -->
         <div class="panel">
-            <label>Askr Source (.askr)</label>
+            <label id="input-label">Askr Source (.askr)</label>
             <div class="file-drop-area" id="drop-area">
-                <span>ファイルをドラッグ＆ドロップ<br><small>またはクリックしてファイルを選択 (.askr)</small></span>
-                <input hidden type="file" id="file-input" accept=".askr">
+                <span id="drop-text">ファイルをドラッグ＆ドロップ<br><small>またはクリックしてファイルを選択 (.askr)</small></span>
+                <input hidden type="file" id="file-input" accept=".askr" multiple>
             </div>
             <div id="file-name">ファイルが選択されていません</div>
-            <button id="compile-btn" disabled>Compile to Bytecode</button>
+            <button id="action-btn" disabled>Compile to Bytecode</button>
             <div id="status">Wasmモジュールの読み込み中...</div>
         </div>
+
         <div class="panel">
-            <label>Bytecode Output (.askb)</label>
+            <label id="output-label">Bytecode Output (.askb)</label>
             <div class="output-box">
                 <div id="output-info" style="color: #666; margin-bottom: 10px;">
-                    まだコンパイルされていません
+                    まだ処理されていません
                 </div>
                 <button id="download-btn" disabled>バイトコードをダウンロード (.askb)</button>
             </div>

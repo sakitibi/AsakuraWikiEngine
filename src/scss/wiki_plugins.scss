@@ -90,6 +90,24 @@ button {
     color: #0066cc;
     margin-top: 4px;
 }
+.mode-switcher {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.mode-btn {
+    padding: 8px 16px;
+    border: 1px solid #0066cc;
+    background: #fff;
+    color: #0066cc;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    &.active {
+        background: #0066cc;
+        color: #fff;
+    }
+}
 .file-select {
     background: #f4f4f9;
     padding: 20px;
