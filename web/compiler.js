@@ -34,7 +34,7 @@ window.AskrCompiler = {
                 heap32[baseIndex + i] = stringPtrs[i];
             }
 
-            const bufferPtr = Module._askr_compile_array(stringPtrsArrayPtr, stringPtrs.length);
+            const bufferPtr = Module._askr_compile(stringPtrsArrayPtr, stringPtrs.length);
             if (!bufferPtr) {
                 throw new Error("Failed to compile: buffer pointer is null.");
             }
