@@ -1,1 +1,0 @@
-/usr/bin/clang++ -g -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names -s WASM=1 -s EXPORTED_FUNCTIONS=[_askr_compile,_malloc,_free] -s EXPORTED_RUNTIME_METHODS=[ccall,UTF8ToString,HEAPU8] -s ALLOW_MEMORY_GROWTH=1 -O3 CMakeFiles/wikic.dir/src/main.cpp.o CMakeFiles/wikic.dir/src/compiler.cpp.o -o wikic.js
