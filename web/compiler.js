@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (mode === 'compile') {
             modeCompileBtn.classList.add('active');
             modeDecompileBtn.classList.remove('active');
-            pageTitle.textContent = "Wasm Compiler";
+            pageTitle.textContent = "Askr Compiler";
             inputLabel.textContent = "Askr Source (.askr)";
             outputLabel.textContent = "Bytecode Output (.askb)";
             dropText.innerHTML = 'ファイルをドラッグ＆ドロップ<br><small>またはクリックしてファイルを選択 (.askr)</small>';
@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", function() {
         } else {
             modeDecompileBtn.classList.add('active');
             modeCompileBtn.classList.remove('active');
-            pageTitle.textContent = "Wasm Decompiler";
+            pageTitle.textContent = "Askr Decompiler";
             inputLabel.textContent = "Askr Bytecode (.askb)";
             outputLabel.textContent = "Decompiled Source (.askr)";
             dropText.innerHTML = 'ファイルをドラッグ＆ドロップ<br><small>またはクリックしてファイルを選択 (.askb)</small>';
