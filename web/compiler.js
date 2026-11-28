@@ -9,9 +9,13 @@ window.AskrCompiler = {
             throw new Error("Wasm module is not loaded yet.");
         }
 
-        const lengthBytes = Module.lengthBytesUTF8(sourceText) + 1;
-        const sourcePtr = Module._malloc(lengthBytes);
-        Module.stringToUTF8(sourceText, sourcePtr, lengthBytes);
+        const encoder = new TextEncoder();
+        const utf8Bytes = encoder.encode(sourceText);
+
+        const sourcePtr = Module._malloc(utf8Bytes.length + 1);
+
+        Module.HEAPU8.set(utf8Bytes, sourcePtr);
+        Module.HEAPU8[sourcePtr + utf8Bytes.length] = 0;
 
         const outSizePtr = Module._malloc(8);
 
