@@ -150,22 +150,14 @@ document.addEventListener("DOMContentLoaded", function(){
         if (!lastCompiledBytecode) return;
 
         try {
-            const options = {
-                suggestedName: lastOutputFilename,
-                types: [{
-                    description: 'Askr Bytecode File',
-                    accept: {
-                        'application/octet-stream': ['.askb'],
-                    },
-                }],
-            };
-
-            const handle = await window.showSaveFilePicker(options);
-            const writableStream = await handle.createWritable();
-            await writableStream.write(lastCompiledBytecode);
-            await writableStream.close();
-
-            statusDiv.textContent = `ファイルを保存しました: ${handle.name}`;
+            const blob = new Blob([lastCompiledBytecode], {type:"application/octet-stream"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = lastOutputFilename;
+            a.click();
+            URL.revokeObjectURL(url);
+            statusDiv.textContent = `ファイルを保存しました: ${lastOutputFilename}`;
         } catch (err) {
             if (err.name === 'AbortError') {
                 statusDiv.textContent = "保存がキャンセルされました。";
