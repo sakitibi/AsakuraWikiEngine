@@ -1,8 +1,8 @@
 .vscode
 .DS_Store
 ._*
-src/compiler/obj/*
-src/compiler/bin/*
+src/compiler/build/*
+src/compiler/emsdk/*
 src/runtime/build/*
 src/runtime/emsdk/*
 **/*.askb
