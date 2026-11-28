@@ -92,9 +92,9 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 uint8_t heading_level = data[offset++];
                 uint8_t is_open = data[offset++];
 
-                std::string title = read_length_and_string(data, size, offset);
+                output += "#accordion(";
+                parse_bytecode_recursive(data, size, offset, output);
 
-                output += "#accordion(" + title;
                 if (heading_level > 0) {
                     output += ", " + std::string(heading_level, '*');
                 }
