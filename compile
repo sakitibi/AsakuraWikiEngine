@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# エラーが発生したら即座に終了
 set -e
 
 PROJECT_PATH="src/compiler/compiler.csproj"
