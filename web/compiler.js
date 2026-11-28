@@ -1,7 +1,7 @@
 window.AskrCompiler = {
     /**
-     * PukiWikiのソース文字列をコンパイルし、バイトコード（Uint8Array）を生成する
-     * @param {string} sourceText - PukiWikiのソースコード
+     * ソース文字列をコンパイルし、バイトコードを生成する
+     * @param {string} sourceText - ソースコード
      * @returns {Uint8Array} バイトコードのバイナリ配列
      */
     compileToBytecode: function(sourceText) {
@@ -38,7 +38,6 @@ window.AskrCompiler = {
 
 document.addEventListener("DOMContentLoaded", function(){
     const compileBtn = document.getElementById('compile-btn');
-    const sourceInput = document.getElementById('source-input');
     const statusDiv = document.getElementById('status');
     const fileInput = document.getElementById('file-input');
     const dropArea = document.getElementById('drop-area');
@@ -46,10 +45,10 @@ document.addEventListener("DOMContentLoaded", function(){
     const outputInfo = document.getElementById('output-info');
     const downloadBtn = document.getElementById('download-btn');
 
+    let loadedSourceText = "";
     let lastCompiledBytecode = null;
     let lastOutputFilename = "output.askb";
 
-    // --- ファイル読み込み処理 ---
     dropArea.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', (e) => {
@@ -81,19 +80,24 @@ document.addEventListener("DOMContentLoaded", function(){
         
         const reader = new FileReader();
         reader.onload = (e) => {
-            sourceInput.value = e.target.result;
+            loadedSourceText = e.target.result;
             statusDiv.textContent = `ファイルを読み込みました: ${file.name}`;
+            compileBtn.disabled = false;
         };
         reader.readAsText(file);
     }
 
     // --- コンパイル実行処理 ---
     compileBtn.addEventListener('click', () => {
+        if (!loadedSourceText) {
+            statusDiv.textContent = "ファイルが選択されていません。";
+            return;
+        }
+
         try {
-            const sourceText = sourceInput.value;
             const startTime = performance.now();
 
-            lastCompiledBytecode = AskrCompiler.compileToBytecode(sourceText);
+            lastCompiledBytecode = AskrCompiler.compileToBytecode(loadedSourceText);
 
             const endTime = performance.now();
             statusDiv.textContent = `コンパイル成功: ${(endTime - startTime).toFixed(2)} ms`;
@@ -126,7 +130,6 @@ document.addEventListener("DOMContentLoaded", function(){
             };
 
             const handle = await window.showSaveFilePicker(options);
-
             const writableStream = await handle.createWritable();
 
             await writableStream.write(lastCompiledBytecode);
