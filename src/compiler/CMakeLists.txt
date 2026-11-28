@@ -10,7 +10,7 @@ add_executable(wikic
 
 target_link_options(wikic PRIVATE
     "SHELL:-s WASM=1"
-    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_malloc','_free']"
+    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_askr_free_buffer','_malloc','_free']"
     "SHELL:-s EXPORTED_RUNTIME_METHODS=['ccall','UTF8ToString','HEAPU8']"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
     "-O3"
