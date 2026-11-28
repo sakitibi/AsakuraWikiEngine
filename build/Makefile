@@ -153,6 +153,30 @@ src/compiler.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/src/compiler.cpp.s
 .PHONY : src/compiler.cpp.s
 
+src/decompiler.o: src/decompiler.cpp.o
+.PHONY : src/decompiler.o
+
+# target to build an object file
+src/decompiler.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/src/decompiler.cpp.o
+.PHONY : src/decompiler.cpp.o
+
+src/decompiler.i: src/decompiler.cpp.i
+.PHONY : src/decompiler.i
+
+# target to preprocess a source file
+src/decompiler.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/src/decompiler.cpp.i
+.PHONY : src/decompiler.cpp.i
+
+src/decompiler.s: src/decompiler.cpp.s
+.PHONY : src/decompiler.s
+
+# target to generate assembly for a file
+src/decompiler.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/src/decompiler.cpp.s
+.PHONY : src/decompiler.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -189,6 +213,9 @@ help:
 	@echo "... src/compiler.o"
 	@echo "... src/compiler.i"
 	@echo "... src/compiler.s"
+	@echo "... src/decompiler.o"
+	@echo "... src/decompiler.i"
+	@echo "... src/decompiler.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

@@ -31,7 +31,7 @@
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 11,
+				"line" : 12,
 				"parent" : 0
 			}
 		]
@@ -62,7 +62,8 @@
 			"sourceIndexes" : 
 			[
 				0,
-				1
+				1,
+				2
 			]
 		}
 	],
@@ -96,7 +97,7 @@
 			},
 			{
 				"backtrace" : 2,
-				"fragment" : "EXPORTED_FUNCTIONS=[_askr_compile,_askr_free_buffer,_malloc,_free]",
+				"fragment" : "EXPORTED_FUNCTIONS=[_askr_compile,_askr_decompile,_askr_free_buffer,_askr_free_string,_malloc,_free]",
 				"role" : "flags"
 			},
 			{
@@ -141,7 +142,8 @@
 			"sourceIndexes" : 
 			[
 				0,
-				1
+				1,
+				2
 			]
 		}
 	],
@@ -165,6 +167,16 @@
 			],
 			"compileGroupIndex" : 0,
 			"path" : "src/compiler.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "src/decompiler.cpp",
 			"sourceGroupIndex" : 0
 		}
 	],

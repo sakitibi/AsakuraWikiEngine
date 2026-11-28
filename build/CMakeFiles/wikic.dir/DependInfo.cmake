@@ -9,6 +9,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/Applications/AsakuraWikiEngine/src/compiler/src/compiler.cpp" "CMakeFiles/wikic.dir/src/compiler.cpp.o" "gcc" "CMakeFiles/wikic.dir/src/compiler.cpp.o.d"
+  "/Applications/AsakuraWikiEngine/src/compiler/src/decompiler.cpp" "CMakeFiles/wikic.dir/src/decompiler.cpp.o" "gcc" "CMakeFiles/wikic.dir/src/decompiler.cpp.o.d"
   "/Applications/AsakuraWikiEngine/src/compiler/src/main.cpp" "CMakeFiles/wikic.dir/src/main.cpp.o" "gcc" "CMakeFiles/wikic.dir/src/main.cpp.o.d"
   )
 

@@ -6,11 +6,12 @@ set(CMAKE_CXX_STANDARD 17)
 add_executable(wikic
     src/main.cpp
     src/compiler.cpp
+    src/decompiler.cpp
 )
 
 target_link_options(wikic PRIVATE
     "SHELL:-s WASM=1"
-    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_askr_free_buffer','_malloc','_free']"
+    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_askr_decompile','_askr_free_buffer','_askr_free_string','_malloc','_free']"
     "SHELL:-s EXPORTED_RUNTIME_METHODS=['ccall','UTF8ToString','HEAPU8']"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
     "-O3"

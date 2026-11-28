@@ -1,6 +1,8 @@
 file(REMOVE_RECURSE
   "CMakeFiles/wikic.dir/src/compiler.cpp.o"
   "CMakeFiles/wikic.dir/src/compiler.cpp.o.d"
+  "CMakeFiles/wikic.dir/src/decompiler.cpp.o"
+  "CMakeFiles/wikic.dir/src/decompiler.cpp.o.d"
   "CMakeFiles/wikic.dir/src/main.cpp.o"
   "CMakeFiles/wikic.dir/src/main.cpp.o.d"
   "wikic.js"

@@ -1,0 +1,122 @@
+#include "decompiler.h"
+#include <sstream>
+#include <cstring>
+
+std::string WikiDecompilerEngine::decompile_from_bytecode(const uint8_t* data, size_t size) {
+    if (!data || size == 0) return "";
+    
+    std::string output = "";
+    size_t offset = 0;
+    
+    parse_bytecode_recursive(data, size, offset, output);
+    return output;
+}
+
+std::string WikiDecompilerEngine::read_length_and_string(const uint8_t* data, size_t size, size_t& offset) {
+    if (offset >= size) return "";
+    uint8_t len = data[offset++];
+    if (offset + len > size) return "";
+    
+    std::string s(reinterpret_cast<const char*>(data + offset), len);
+    offset += len;
+    return s;
+}
+
+void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
+    while (offset < size) {
+        uint8_t op = data[offset++];
+
+        switch (static_cast<OpCode>(op)) {
+            case OpCode::CenterAlign:
+                output += "CENTER:";
+                break;
+            case OpCode::RightAlign:
+                output += "RIGHT:";
+                break;
+            case OpCode::LeftAlign:
+                output += "LEFT:";
+                break;
+
+            case static_cast<OpCode>(0x09):
+            case static_cast<OpCode>(0x0A):
+            case static_cast<OpCode>(0x0B): {
+                int level = (op == 0x09) ? 1 : (op == 0x0A) ? 2 : 3;
+                output += std::string(level, '*');
+                std::string anchor = read_length_and_string(data, size, offset);
+                if (!anchor.empty()) {
+                    output += " [#" + anchor + "]";
+                }
+                break;
+            }
+
+            case OpCode::TextBegin: {
+                std::string text = read_length_and_string(data, size, offset);
+                output += text;
+                break;
+            }
+
+            case OpCode::TextEnd:
+                output += "\n";
+                break;
+
+            case OpCode::Strikethrough:
+                output += "%%";
+                parse_bytecode_recursive(data, size, offset, output);
+                output += "%%";
+                break;
+
+            case OpCode::ColorText: {
+                std::string color = read_length_and_string(data, size, offset);
+                std::string bgcolor = read_length_and_string(data, size, offset);
+                output += "&color(" + color;
+                if (!bgcolor.empty()) {
+                    output += "," + bgcolor;
+                }
+                output += "){";
+                parse_bytecode_recursive(data, size, offset, output);
+                output += "};";
+                break;
+            }
+
+            case OpCode::SizeText: {
+                std::string size_arg = read_length_and_string(data, size, offset);
+                output += "&size(" + size_arg + "){";
+                parse_bytecode_recursive(data, size, offset, output);
+                output += "};";
+                break;
+            }
+
+            case OpCode::Accordion: {
+                if (offset + 3 > size) break;
+                uint8_t brace_level = data[offset++];
+                uint8_t heading_level = data[offset++];
+                uint8_t is_open = data[offset++];
+
+                std::string title = read_length_and_string(data, size, offset);
+
+                output += "#accordion(" + title;
+                if (heading_level > 0) {
+                    output += ", " + std::string(heading_level, '*');
+                }
+                if (!is_open) {
+                    output += ", close";
+                }
+                output += ")";
+                output += std::string(brace_level, '{') + "\n";
+
+                if (offset < size) {
+                    uint8_t has_children = data[offset++];
+                    if (has_children) {
+                        parse_bytecode_recursive(data, size, offset, output);
+                    }
+                }
+
+                output += std::string(brace_level, '}') + "\n";
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+}

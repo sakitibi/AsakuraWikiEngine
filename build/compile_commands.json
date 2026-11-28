@@ -10,5 +10,11 @@
   "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/compiler.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/compiler.cpp",
   "file": "/Applications/AsakuraWikiEngine/src/compiler/src/compiler.cpp",
   "output": "CMakeFiles/wikic.dir/src/compiler.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/decompiler.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/decompiler.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/decompiler.cpp",
+  "output": "CMakeFiles/wikic.dir/src/decompiler.cpp.o"
 }
 ]

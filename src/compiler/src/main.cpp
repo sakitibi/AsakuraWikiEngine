@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "decompiler.h"
 #include <string>
 #include <vector>
 #include <sstream>
@@ -52,8 +53,25 @@ extern "C" {
         return buffer;
     }
 
+    char* askr_decompile(const uint8_t* bytecode_data, size_t bytecode_size) {
+        if (!bytecode_data || bytecode_size == 0) return nullptr;
+
+        std::string decompiled_text = WikiDecompilerEngine::decompile_from_bytecode(bytecode_data, bytecode_size);
+
+        char* buffer = (char*)malloc(decompiled_text.size() + 1);
+        if (buffer) {
+            std::memcpy(buffer, decompiled_text.c_str(), decompiled_text.size() + 1);
+        }
+        return buffer;
+    }
+
     EMSCRIPTEN_KEEPSAFE
     void askr_free_buffer(uint8_t* ptr) {
+        free(ptr);
+    }
+
+    EMSCRIPTEN_KEEPSAFE
+    void askr_free_string(char* ptr) {
         free(ptr);
     }
 }

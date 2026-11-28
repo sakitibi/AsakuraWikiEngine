@@ -23,8 +23,6 @@ class BytecodeEmitter {
 class WikiCompilerEngine {
     public:
         static std::vector<uint8_t> compile_to_bytecode(const std::vector<std::string>& lines);
-        static std::vector<uint8_t> compile_multiple_to_bytecode(const std::vector<std::vector<std::string>>& files_lines);
-
     private:
         static void parse_block(const std::vector<std::string>& lines, int& index, int target_brace_level, BytecodeEmitter& writer);
         static bool try_parse_accordion(const std::vector<std::string>& lines, int& index, int target_brace_level, BytecodeEmitter& writer);

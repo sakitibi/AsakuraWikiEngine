@@ -85,12 +85,12 @@ clean: CMakeFiles/wikic.dir/clean
 CMakeFiles/wikic.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Applications/AsakuraWikiEngine/build/CMakeFiles --progress-num=1,2,3 "Built target wikic"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Applications/AsakuraWikiEngine/build/CMakeFiles --progress-num=1,2,3,4 "Built target wikic"
 .PHONY : CMakeFiles/wikic.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/wikic.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Applications/AsakuraWikiEngine/build/CMakeFiles 3
+	$(CMAKE_COMMAND) -E cmake_progress_start /Applications/AsakuraWikiEngine/build/CMakeFiles 4
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/wikic.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Applications/AsakuraWikiEngine/build/CMakeFiles 0
 .PHONY : CMakeFiles/wikic.dir/rule
@@ -102,7 +102,7 @@ wikic: CMakeFiles/wikic.dir/rule
 # codegen rule for target.
 CMakeFiles/wikic.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/wikic.dir/build.make CMakeFiles/wikic.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Applications/AsakuraWikiEngine/build/CMakeFiles --progress-num=1,2,3 "Finished codegen for target wikic"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Applications/AsakuraWikiEngine/build/CMakeFiles --progress-num=1,2,3,4 "Finished codegen for target wikic"
 .PHONY : CMakeFiles/wikic.dir/codegen
 
 # clean rule for target.
