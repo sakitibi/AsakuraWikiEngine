@@ -49,12 +49,6 @@ document.addEventListener("DOMContentLoaded", function(){
     let lastCompiledBytecode = null;
     let lastOutputFilename = "output.askb";
 
-    Module.onRuntimeInitialized = () => {
-        console.log("Wasm module loaded successfully.");
-        statusDiv.textContent = "Wasmモジュールの準備完了";
-        compileBtn.disabled = false;
-    };
-
     // --- ファイル読み込み処理 ---
     dropArea.addEventListener('click', () => fileInput.click());
 
