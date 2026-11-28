@@ -70,6 +70,8 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
 }
 
 void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
+    std::string pending_anchor = "";
+
     while (offset < size) {
         uint8_t op = data[offset++];
 
@@ -89,10 +91,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
             case static_cast<OpCode>(0x0B): {
                 int level = (op == 0x09) ? 1 : (op == 0x0A) ? 2 : 3;
                 output += std::string(level, '*');
-                std::string anchor = read_length_and_string(data, size, offset);
-                if (!anchor.empty()) {
-                    output += " [#" + anchor + "]";
-                }
+                pending_anchor = read_length_and_string(data, size, offset);
                 break;
             }
 
@@ -103,6 +102,10 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
             }
 
             case OpCode::TextEnd:
+                if (!pending_anchor.empty()) {
+                    output += " [#" + pending_anchor + "]";
+                    pending_anchor = "";
+                }
                 output += "\n";
                 break;
 
