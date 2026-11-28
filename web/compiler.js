@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
     async function handleFiles(files) {
         const fileArray = Array.from(files);
-        lastOutputFilename = fileArray[0].name.replace(/\.[^/.]+$/, "") + "_merged.askb";
+        lastOutputFilename = fileArray[0].name.replace(/\.[^/.]+$/, "") + ".askb";
         fileNameDisplay.textContent = `選択中: ${fileArray.map(f => f.name).join(', ')} (${fileArray.length}ファイル)`;
         
         try {
