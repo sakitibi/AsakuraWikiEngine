@@ -85,7 +85,7 @@ window.AskrCompiler = {
             }
             const utf8Bytes = heap.subarray(strPtr, endPtr);
             const decoder = new TextDecoder("utf-8");
-            const sourceText = decoder.decode(utf8Bytes);
+            const sourceText = decoder.decode(utf8Bytes).trim();
 
             Module._askr_free_string(strPtr);
             return sourceText;
