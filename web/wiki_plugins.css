@@ -1,0 +1,1 @@
+.accordion-content{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease-out}.accordion-content.accordion-open{grid-template-rows:1fr}.accordion-content>.accordion-content-inner{overflow:hidden}/*# sourceMappingURL=wiki_plugins.css.map */

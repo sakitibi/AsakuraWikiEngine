@@ -1,0 +1,1 @@
+sass ./src/scss/wiki_plugins.scss:./web/wiki_plugins.css --embed-sources --style=compressed

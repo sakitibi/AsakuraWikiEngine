@@ -1,0 +1,14 @@
+.accordion-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease-out;
+    /* 開いている状態 */
+    &.accordion-open {
+        grid-template-rows: 1fr;
+    }
+
+    /* インナー要素のはみ出し防止 */
+    > .accordion-content-inner {
+        overflow: hidden;
+    }
+}
