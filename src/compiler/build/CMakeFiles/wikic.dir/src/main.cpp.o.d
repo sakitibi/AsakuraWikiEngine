@@ -623,6 +623,7 @@ CMakeFiles/wikic.dir/src/main.cpp.o: \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__locale_dir/wbuffer_convert.h \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__locale_dir/wstring_convert.h \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/cstdarg \
+  /Applications/AsakuraWikiEngine/src/compiler/src/../../shared_include/opcode.h \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/sstream \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__ostream/basic_ostream.h \
   /Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__ostream/put_character_sequence.h \

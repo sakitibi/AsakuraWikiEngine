@@ -1952,3 +1952,67 @@ events:
         - "/"
       CMAKE_FIND_ROOT_PATH: "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot"
 ...
+
+---
+events:
+  -
+    kind: "find-v1"
+    backtrace:
+      - "/opt/homebrew/share/cmake/Modules/Platform/Emscripten.cmake:6 (find_file)"
+      - "/opt/homebrew/share/cmake/Modules/CMakeSystemSpecificInformation.cmake:32 (include)"
+      - "CMakeLists.txt:2 (project)"
+    mode: "file"
+    variable: "_EMSCRIPTEN_PLATFORM_MODULE"
+    description: "Path to a file."
+    settings:
+      SearchFramework: "FIRST"
+      SearchAppBundle: "FIRST"
+      CMAKE_FIND_USE_CMAKE_PATH: true
+      CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+      CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+      CMAKE_FIND_USE_INSTALL_PREFIX: true
+    names:
+      - "Platform/Emscripten.cmake"
+    candidate_directories:
+      - "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cmake/Modules/"
+    searched_directories:
+      - "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cmake/Modules/Platform.framework/Headers/Emscripten.cmake"
+    found: "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    search_context:
+      ENV{PATH}:
+        - "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk"
+        - "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten"
+        - "/Users/sakitibi/.local/bin"
+        - "/opt/homebrew/opt/sccache/bin"
+        - "/Users/sakitibi/.cargo/bin"
+        - "/Users/sakitibi/.nvm/versions/node/v22.22.3/bin"
+        - "/opt/homebrew/bin"
+        - "/opt/homebrew/sbin"
+        - "/usr/local/bin"
+        - "/System/Cryptexes/App/usr/bin"
+        - "/usr/bin"
+        - "/bin"
+        - "/usr/sbin"
+        - "/sbin"
+        - "/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin"
+        - "/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin"
+        - "/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin"
+        - "/pkg/env/global/bin"
+        - "/opt/X11/bin"
+        - "/Library/Apple/usr/bin"
+        - "/Applications/Wireshark.app/Contents/MacOS"
+        - "/usr/local/share/dotnet"
+        - "~/.dotnet/tools"
+        - "/usr/local/go/bin"
+        - "/Library/Frameworks/Mono.framework/Versions/Current/Commands"
+        - "/Users/sakitibi/.bun/bin"
+        - "/Users/sakitibi/Library/pnpm"
+        - "/Users/sakitibi/.vscode/extensions/ms-python.debugpy-2026.6.0-darwin-arm64/bundled/scripts/noConfigScripts"
+        - "/Users/sakitibi/Library/Application Support/Code/User/globalStorage/github.copilot-chat/debugCommand"
+        - "/Applications/Codenames.app/Contents/Resources/app/bin/copilot-shim"
+      CMAKE_INSTALL_PREFIX: "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "/"
+      CMAKE_FIND_ROOT_PATH: "/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/cache/sysroot"
+...

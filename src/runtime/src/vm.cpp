@@ -1,4 +1,4 @@
-#include "opcode.h"
+#include "../../shared_include/opcode.h"
 #include "vm.h"
 #include <vector>
 #include <string>

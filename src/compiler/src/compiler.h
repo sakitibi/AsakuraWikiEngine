@@ -3,22 +3,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-
-// オプコード定義
-enum class OpCode : uint8_t {
-    TextBegin     = 0x02,
-    TextEnd       = 0x03,
-    CenterAlign   = 0x04,
-    RightAlign    = 0x05,
-    LeftAlign     = 0x06,
-    ColorText     = 0x07,
-    SizeText      = 0x08,
-    Heading1      = 0x09,
-    Heading2      = 0x0A,
-    Heading3      = 0x0B,
-    Accordion     = 0x0C,
-    Strikethrough = 0x0D
-};
+#include "../../shared_include/opcode.h"
 
 enum class AlignType { Left, Center, Right };
 
