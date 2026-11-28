@@ -22,6 +22,53 @@ std::string WikiDecompilerEngine::read_length_and_string(const uint8_t* data, si
     return s;
 }
 
+void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
+    while (offset < size) {
+        uint8_t op = data[offset++];
+
+        switch (static_cast<OpCode>(op)) {
+            case OpCode::TextBegin: {
+                std::string text = read_length_and_string(data, size, offset);
+                output += text;
+                break;
+            }
+            case OpCode::TextEnd:
+                return;
+
+            case OpCode::Strikethrough:
+                output += "%%";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "%%";
+                break;
+
+            case OpCode::ColorText: {
+                std::string color = read_length_and_string(data, size, offset);
+                std::string bgcolor = read_length_and_string(data, size, offset);
+                output += "&color(" + color;
+                if (!bgcolor.empty()) {
+                    output += "," + bgcolor;
+                }
+                output += "){";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
+                break;
+            }
+
+            case OpCode::SizeText: {
+                std::string size_arg = read_length_and_string(data, size, offset);
+                output += "&size(" + size_arg + "){";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
+                break;
+            }
+
+            default:
+                offset--;
+                return;
+        }
+    }
+}
+
 void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
     while (offset < size) {
         uint8_t op = data[offset++];
@@ -61,7 +108,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
 
             case OpCode::Strikethrough:
                 output += "%%";
-                parse_bytecode_recursive(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output);
                 output += "%%";
                 break;
 
@@ -73,7 +120,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                     output += "," + bgcolor;
                 }
                 output += "){";
-                parse_bytecode_recursive(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output);
                 output += "};";
                 break;
             }
@@ -81,7 +128,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
             case OpCode::SizeText: {
                 std::string size_arg = read_length_and_string(data, size, offset);
                 output += "&size(" + size_arg + "){";
-                parse_bytecode_recursive(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output);
                 output += "};";
                 break;
             }
@@ -93,7 +140,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 uint8_t is_open = data[offset++];
 
                 output += "#accordion(";
-                parse_bytecode_recursive(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output);
 
                 if (heading_level > 0) {
                     output += ", " + std::string(heading_level, '*');
