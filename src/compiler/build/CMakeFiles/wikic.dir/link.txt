@@ -1,1 +1,0 @@
-/Applications/14ninadmanager.com/14nin_vignette_src/emsdk/upstream/emscripten/em++ -s WASM=1 -s EXPORTED_FUNCTIONS=[_askr_compile,_malloc,_free] -s EXPORTED_RUNTIME_METHODS=[ccall,UTF8ToString,HEAPU8] -s ALLOW_MEMORY_GROWTH=1 -O3 @CMakeFiles/wikic.dir/objects1.rsp -o wikic.js
