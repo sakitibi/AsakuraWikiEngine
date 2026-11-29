@@ -1,12 +1,12 @@
-#include "compiler_engine.h"
-#include "decompiler.h"
+#include <emscripten/emscripten.h>
 #include <string>
 #include <vector>
 #include <sstream>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
-#include <emscripten/emscripten.h>
+#include "compiler_engine.h"
+#include "decompiler.h"
 
 #ifndef EMSCRIPTEN_KEEPSAFE
 #define EMSCRIPTEN_KEEPSAFE

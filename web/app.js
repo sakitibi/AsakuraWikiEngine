@@ -42,8 +42,14 @@ Module.onRuntimeInitialized = () => {
             const bufferPtr = Module._malloc(byteArray.length);
             Module.HEAPU8.set(byteArray, bufferPtr);
 
-            const htmlPtr = Module._render_wiki("emerald", bufferPtr, byteArray.length);
-            const renderedHtml = Module.UTF8ToString(htmlPtr);
+            const htmlPtr = Module.ccall(
+                'render_wiki',
+                'string',
+                ['string', 'array', 'number'],
+                ['emerald', byteArray, byteArray.length]
+            );
+
+            const renderedHtml = htmlPtr;
 
             Module._free(bufferPtr);
 
