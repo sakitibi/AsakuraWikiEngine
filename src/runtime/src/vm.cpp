@@ -121,13 +121,27 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             uint8_t headingLevel = data[offset++];
             bool isOpen = (data[offset++] != 0);
             
-            std::string titleHtml = render_node(design_color, data, size, offset);
+            if (offset + 2 > size) break;
+            uint16_t title_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+            offset += 2;
 
-            uint8_t count = data[offset++];
+            size_t title_end = offset + title_size;
+            std::string titleHtml = "";
+            while (offset < title_end && offset < size) {
+                titleHtml += render_node(design_color, data, size, offset);
+            }
+            offset = title_end;
+
+            if (offset + 2 > size) break;
+            uint16_t children_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+            offset += 2;
+
+            size_t children_end = offset + children_size;
             std::ostringstream innerHtml;
-            for (uint8_t i = 0; i < count; ++i) {
+            while (offset < children_end && offset < size) {
                 innerHtml << render_node(design_color, data, size, offset);
             }
+            offset = children_end;
 
             int hNum = 2;
             if (headingLevel >= 1 && headingLevel <= 3) {
@@ -153,6 +167,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
         default:
             return "";
     }
+    return "";
 }
 
 std::string WikiVM::read_string(const uint8_t* data, size_t& offset) {
