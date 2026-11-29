@@ -169,14 +169,12 @@ void WikiCompilerEngine::parse_line(std::string trimmed, BytecodeEmitter& writer
 void WikiCompilerEngine::parse_inline_recursive(std::string input, BytecodeEmitter& writer) {
     input = trim(input);
 
-    // 打ち消し線
     if (input.rfind("%%", 0) == 0 && input.size() >= 4 && input.substr(input.size() - 2) == "%%") {
         writer.write_byte(static_cast<uint8_t>(OpCode::Strikethrough));
         parse_inline_recursive(input.substr(2, input.size() - 4), writer);
         return;
     }
 
-    // プラグイン
     if (!input.empty() && input[0] == '&') {
         size_t paren_start = input.find('(', 0);
         if (paren_start != std::string::npos) {
@@ -185,22 +183,13 @@ void WikiCompilerEngine::parse_inline_recursive(std::string input, BytecodeEmitt
 
             if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link") {
                 size_t paren_end = input.find(')', paren_start);
-                if (paren_end != std::string::npos && paren_end + 1 < input.size() && input[paren_end + 1] == '{') {
+                if (paren_end != std::string::npos && !input.empty() && input.back() == ';') {
                     std::string args_part = input.substr(paren_start + 1, paren_end - paren_start - 1);
                     size_t content_start = paren_end + 2;
-                    int brace_depth = 1;
-                    int content_end = -1;
-
-                    for (size_t j = content_start; j < input.size(); ++j) {
-                        if (input[j] == '{') brace_depth++;
-                        else if (input[j] == '}') {
-                            brace_depth--;
-                            if (brace_depth == 0) { content_end = j; break; }
-                        }
-                    }
-
-                    if (content_end != -1 && content_end + 1 < input.size() && input[content_end + 1] == ';') {
-                        std::string inner_content = input.substr(content_start, content_end - content_start);
+                    
+                    size_t last_brace = input.rfind('}');
+                    if (last_brace != std::string::npos && last_brace > content_start) {
+                        std::string inner_content = input.substr(content_start, last_brace - content_start);
 
                         if (plugin_name == "color") {
                             std::string color = args_part;
@@ -240,7 +229,6 @@ void WikiCompilerEngine::parse_inline_recursive(std::string input, BytecodeEmitt
         }
     }
 
-    // 通常テキスト
     writer.write_byte(static_cast<uint8_t>(OpCode::TextBegin));
     writer.write_raw_string(input);
     writer.write_byte(static_cast<uint8_t>(OpCode::TextEnd));
