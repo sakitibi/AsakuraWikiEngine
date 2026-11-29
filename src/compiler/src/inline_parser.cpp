@@ -26,6 +26,51 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
 
         if (input[i] == '&') {
             size_t paren_start = input.find('(', i);
+            size_t brace_start = input.find('{', i);
+
+            if (brace_start != std::string::npos && (paren_start == std::string::npos || brace_start < paren_start)) {
+                std::string plugin_name = input.substr(i + 1, brace_start - (i + 1));
+                std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);
+
+                if (plugin_name == "bold" || plugin_name == "italic") {
+                    int brace_depth = 0;
+                    int content_end = -1;
+                    size_t content_start = brace_start;
+
+                    for (size_t j = content_start; j < input.size(); ++j) {
+                        if (input[j] == '{') brace_depth++;
+                        else if (input[j] == '}') {
+                            brace_depth--;
+                            if (brace_depth == 0) {
+                                content_end = j;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (content_end != -1) {
+                        size_t semicolon_pos = input.find(';', content_end + 1);
+                        bool valid_semicolon = (semicolon_pos != std::string::npos && 
+                            trim(input.substr(content_end + 1, semicolon_pos - (content_end + 1))).empty());
+
+                        if (valid_semicolon) {
+                            std::string inner_content = input.substr(content_start + 1, content_end - content_start - 1);
+
+                            if (plugin_name == "bold") {
+                                writer.write_byte(static_cast<uint8_t>(OpCode::BoldText));
+                                parse_inline_recursive(inner_content, writer);
+                            } else if (plugin_name == "italic") {
+                                writer.write_byte(static_cast<uint8_t>(OpCode::ItalicText));
+                                parse_inline_recursive(inner_content, writer);
+                            }
+
+                            i = semicolon_pos + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+
             if (paren_start != std::string::npos) {
                 std::string plugin_name = input.substr(i + 1, paren_start - (i + 1));
                 std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);

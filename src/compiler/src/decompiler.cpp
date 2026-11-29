@@ -43,6 +43,18 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 output += "%%";
                 return;
             
+            case OpCode::BoldText:
+                output += "&bold{";
+                parse_inline_bytecode(data, size, offset, output, end_offset);
+                output += "};";
+                return;
+
+            case OpCode::ItalicText:
+                output += "&italic{";
+                parse_inline_bytecode(data, size, offset, output, end_offset);
+                output += "};";
+                return;
+
             case OpCode::ColorText: {
                 std::string color = read_length_and_string(data, size, offset);
                 std::string bgcolor = read_length_and_string(data, size, offset);
@@ -129,6 +141,18 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 output += "%%";
                 parse_inline_bytecode(data, size, offset, output);
                 output += "%%";
+                break;
+
+            case OpCode::BoldText:
+                output += "&bold{";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
+                break;
+
+            case OpCode::ItalicText:
+                output += "&italic{";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
                 break;
 
             case OpCode::ColorText: {

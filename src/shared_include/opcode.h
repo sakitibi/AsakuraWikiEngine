@@ -14,5 +14,7 @@ enum class OpCode : uint8_t {
     Heading3      = 0x0B,
     Accordion     = 0x0C,
     Strikethrough = 0x0D,
-    LinkText      = 0x0E
+    LinkText      = 0x0E,
+    BoldText      = 0x0F,
+    ItalicText    = 0x10,
 };
