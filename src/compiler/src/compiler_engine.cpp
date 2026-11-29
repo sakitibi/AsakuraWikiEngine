@@ -1,33 +1,10 @@
-#include "compiler.h"
+#include "compiler_engine.h"
+#include "inline_parser.h"
+#include "../../shared_include/opcode.h"
 #include <sstream>
 #include <regex>
 #include <algorithm>
 #include <cstring>
-
-void BytecodeEmitter::write_length_and_string(const std::string& text) {
-    std::string t = text.empty() ? "" : text;
-    if (t.size() > 255) {
-        t = t.substr(0, 255); // 最大255バイト制限
-    }
-    buffer.push_back(static_cast<uint8_t>(t.size()));
-    buffer.insert(buffer.end(), t.begin(), t.end());
-}
-
-void BytecodeEmitter::write_byte(uint8_t b) {
-    buffer.push_back(b);
-}
-
-void BytecodeEmitter::write_raw_string(const std::string& s) {
-    write_length_and_string(s);
-}
-
-const uint8_t* BytecodeEmitter::data() const {
-    return buffer.data();
-}
-
-size_t BytecodeEmitter::size() const {
-    return buffer.size();
-}
 
 std::vector<uint8_t> WikiCompilerEngine::compile_to_bytecode(const std::vector<std::string>& lines) {
     BytecodeEmitter writer;
@@ -45,7 +22,6 @@ void WikiCompilerEngine::parse_block(const std::vector<std::string>& lines, int&
         }
         std::string trimmed = trim(line);
 
-        // アコーディオン終了判定
         if (target_brace_level > 0) {
             std::string closing_braces(target_brace_level, '}');
             if (trimmed.rfind(closing_braces, 0) == 0) {
@@ -54,7 +30,6 @@ void WikiCompilerEngine::parse_block(const std::vector<std::string>& lines, int&
             }
         }
 
-        // アコーディオンのパース試行
         if (try_parse_accordion(lines, index, target_brace_level, writer)) {
             continue;
         }
@@ -97,7 +72,6 @@ bool WikiCompilerEngine::try_parse_accordion(const std::vector<std::string>& lin
 
     index++;
     
-    // 子ブロックのバイトコードを一時バッファに収集
     BytecodeEmitter children_writer;
     parse_block(lines, index, brace_level, children_writer);
 
@@ -106,10 +80,8 @@ bool WikiCompilerEngine::try_parse_accordion(const std::vector<std::string>& lin
     writer.write_byte(static_cast<uint8_t>(heading_level));
     writer.write_byte(is_open ? 1 : 0);
 
-    // タイトル部分のパース＆出力
-    parse_inline_recursive(raw_title, writer);
+    InlineParser::parse_inline_recursive(raw_title, writer);
 
-    // 子要素の書き込み
     writer.write_byte(static_cast<uint8_t>(children_writer.size() > 0 ? 1 : 0));
     for (size_t k = 0; k < children_writer.size(); ++k) {
         writer.write_byte(children_writer.data()[k]);
@@ -159,79 +131,7 @@ void WikiCompilerEngine::parse_line(std::string trimmed, BytecodeEmitter& writer
         writer.write_raw_string(anchor_name);
     }
 
-    parse_inline_recursive(trimmed, writer);
-
-    if (heading_level > 0) {
-        writer.write_byte(static_cast<uint8_t>(OpCode::TextEnd));
-    }
-}
-
-void WikiCompilerEngine::parse_inline_recursive(std::string input, BytecodeEmitter& writer) {
-    input = trim(input);
-
-    if (input.rfind("%%", 0) == 0 && input.size() >= 4 && input.substr(input.size() - 2) == "%%") {
-        writer.write_byte(static_cast<uint8_t>(OpCode::Strikethrough));
-        parse_inline_recursive(input.substr(2, input.size() - 4), writer);
-        return;
-    }
-
-    if (!input.empty() && input[0] == '&') {
-        size_t paren_start = input.find('(', 0);
-        if (paren_start != std::string::npos) {
-            std::string plugin_name = input.substr(1, paren_start - 1);
-            std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);
-
-            if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link") {
-                size_t paren_end = input.find(')', paren_start);
-                if (paren_end != std::string::npos && !input.empty() && input.back() == ';') {
-                    std::string args_part = input.substr(paren_start + 1, paren_end - paren_start - 1);
-                    size_t content_start = paren_end + 2;
-                    
-                    size_t last_brace = input.rfind('}');
-                    if (last_brace != std::string::npos && last_brace > content_start) {
-                        std::string inner_content = input.substr(content_start, last_brace - content_start);
-
-                        if (plugin_name == "color") {
-                            std::string color = args_part;
-                            std::string bg_color = "";
-                            size_t comma = args_part.find(',');
-                            if (comma != std::string::npos) {
-                                color = trim(args_part.substr(0, comma));
-                                bg_color = trim(args_part.substr(comma + 1));
-                            }
-                            writer.write_byte(static_cast<uint8_t>(OpCode::ColorText));
-                            writer.write_raw_string(color);
-                            writer.write_raw_string(bg_color);
-                            parse_inline_recursive(inner_content, writer);
-                            return;
-                        } else if (plugin_name == "size") {
-                            writer.write_byte(static_cast<uint8_t>(OpCode::SizeText));
-                            writer.write_raw_string(args_part);
-                            parse_inline_recursive(inner_content, writer);
-                            return;
-                        } else if (plugin_name == "link") {
-                            std::string url = args_part;
-                            std::string hover = "";
-                            size_t comma = args_part.find(',');
-                            if (comma != std::string::npos) {
-                                url = trim(args_part.substr(0, comma));
-                                hover = trim(args_part.substr(comma + 1));
-                            }
-                            writer.write_byte(static_cast<uint8_t>(OpCode::LinkText));
-                            writer.write_raw_string(url);
-                            writer.write_raw_string(hover);
-                            parse_inline_recursive(inner_content, writer);
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    writer.write_byte(static_cast<uint8_t>(OpCode::TextBegin));
-    writer.write_raw_string(input);
-    writer.write_byte(static_cast<uint8_t>(OpCode::TextEnd));
+    InlineParser::parse_inline_recursive(trimmed, writer);
 }
 
 std::string WikiCompilerEngine::trim(const std::string& str) {

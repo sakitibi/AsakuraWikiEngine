@@ -5,7 +5,9 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(wikic
     src/main.cpp
-    src/compiler.cpp
+    src/compiler_engine.cpp
+    src/bytecode_emitter.cpp
+    src/inline_parser.cpp
     src/decompiler.cpp
 )
 
