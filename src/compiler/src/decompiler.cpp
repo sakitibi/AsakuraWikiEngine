@@ -182,7 +182,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 output += std::string(brace_level, '{') + "\n";
 
                 if (offset + 2 > size) break;
-                uint16_t children_size = data[offset] | (data[offset+1] << 8);
+                uint16_t children_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
                 offset += 2;
 
                 size_t children_end = offset + children_size;
