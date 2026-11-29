@@ -80,7 +80,15 @@ bool WikiCompilerEngine::try_parse_accordion(const std::vector<std::string>& lin
     writer.write_byte(static_cast<uint8_t>(heading_level));
     writer.write_byte(is_open ? 1 : 0);
 
-    InlineParser::parse_inline_recursive(raw_title, writer);
+    BytecodeEmitter title_writer;
+    InlineParser::parse_inline_recursive(raw_title, title_writer);
+    
+    uint16_t title_size = static_cast<uint16_t>(title_writer.size());
+    writer.write_byte(static_cast<uint8_t>(title_size & 0xFF));
+    writer.write_byte(static_cast<uint8_t>((title_size >> 8) & 0xFF));
+    for (size_t k = 0; k < title_writer.size(); ++k) {
+        writer.write_byte(title_writer.data()[k]);
+    }
 
     uint16_t children_size = static_cast<uint16_t>(children_writer.size());
     writer.write_byte(static_cast<uint8_t>(children_size & 0xFF));

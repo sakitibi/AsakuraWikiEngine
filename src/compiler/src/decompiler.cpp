@@ -22,8 +22,10 @@ std::string WikiDecompilerEngine::read_length_and_string(const uint8_t* data, si
     return s;
 }
 
-void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
-    while (offset < size) {
+void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t size, size_t& offset, std::string& output, size_t end_offset) {
+    if (end_offset == 0) end_offset = size;
+
+    while (offset < end_offset && offset < size) {
         uint8_t op = data[offset++];
 
         switch (static_cast<OpCode>(op)) {
@@ -37,9 +39,9 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
 
             case OpCode::Strikethrough:
                 output += "%%";
-                parse_inline_bytecode(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "%%";
-                break;
+                return;
             
             case OpCode::ColorText: {
                 std::string color = read_length_and_string(data, size, offset);
@@ -49,17 +51,17 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                     output += "," + bgcolor;
                 }
                 output += "){";
-                parse_inline_bytecode(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                break;
+                return;
             }
 
             case OpCode::SizeText: {
                 std::string size_arg = read_length_and_string(data, size, offset);
                 output += "&size(" + size_arg + "){";
-                parse_inline_bytecode(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                break;
+                return;
             }
 
             case OpCode::LinkText: {
@@ -70,9 +72,9 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                     output += "," + hover;
                 }
                 output += "){";
-                parse_inline_bytecode(data, size, offset, output);
+                parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                break;
+                return;
             }
 
             default:
@@ -170,7 +172,13 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 uint8_t is_open = data[offset++];
 
                 output += "#accordion(";
-                parse_inline_bytecode(data, size, offset, output);
+
+                if (offset + 2 > size) break;
+                uint16_t title_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+                offset += 2;
+
+                size_t title_end = offset + title_size;
+                parse_inline_bytecode(data, size, offset, output, title_end);
 
                 if (heading_level > 0) {
                     output += ", " + std::string(heading_level, '*');
