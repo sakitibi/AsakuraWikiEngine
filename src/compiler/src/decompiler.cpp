@@ -62,6 +62,19 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 return;
             }
 
+            case OpCode::LinkText: {
+                std::string url = read_length_and_string(data, size, offset);
+                std::string hover = read_length_and_string(data, size, offset);
+                output += "&link(" + url;
+                if (!hover.empty()) {
+                    output += "," + hover;
+                }
+                output += "){";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
+                return;
+            }
+
             default:
                 offset--;
                 return;

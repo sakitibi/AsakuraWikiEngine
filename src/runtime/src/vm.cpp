@@ -71,6 +71,18 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             ss << "<span class=\"strike-through\">" << innerHtml << "</span>";
             return ss.str();
         }
+        case OpCode::LinkText: {
+            std::string url = read_string(data, offset);
+            std::string hover = read_string(data, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset);
+
+            ss << "<a href=\"" << url << "\"";
+            if (!hover.empty()) {
+                ss << " title=\"" << hover << "\"";
+            }
+            ss << ">" << innerHtml << "</a>";
+            return ss.str();
+        }
         case OpCode::Heading1: {
             std::string anchor = read_string(data, offset);
             std::string innerHtml = render_node(design_color, data, size, offset);
