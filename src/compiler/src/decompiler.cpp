@@ -8,7 +8,7 @@ std::string WikiDecompilerEngine::decompile_from_bytecode(const uint8_t* data, s
     std::string output = "";
     size_t offset = 0;
     
-    parse_bytecode_recursive(data, size, offset, output);
+    parse_bytecode_recursive(data, size, offset, output, size);
     return output;
 }
 
@@ -39,8 +39,8 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 output += "%%";
                 parse_inline_bytecode(data, size, offset, output);
                 output += "%%";
-                return;
-
+                break;
+            
             case OpCode::ColorText: {
                 std::string color = read_length_and_string(data, size, offset);
                 std::string bgcolor = read_length_and_string(data, size, offset);
@@ -51,7 +51,7 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 output += "){";
                 parse_inline_bytecode(data, size, offset, output);
                 output += "};";
-                return;
+                break;
             }
 
             case OpCode::SizeText: {
@@ -59,7 +59,7 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 output += "&size(" + size_arg + "){";
                 parse_inline_bytecode(data, size, offset, output);
                 output += "};";
-                return;
+                break;
             }
 
             case OpCode::LinkText: {
@@ -72,7 +72,7 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
                 output += "){";
                 parse_inline_bytecode(data, size, offset, output);
                 output += "};";
-                return;
+                break;
             }
 
             default:
@@ -82,10 +82,11 @@ void WikiDecompilerEngine::parse_inline_bytecode(const uint8_t* data, size_t siz
     }
 }
 
-void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output) {
+void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output, size_t end_offset) {
     std::string pending_anchor = "";
+    if (end_offset == 0) end_offset = size;
 
-    while (offset < size) {
+    while (offset < end_offset && offset < size) {
         uint8_t op = data[offset++];
 
         switch (static_cast<OpCode>(op)) {
@@ -149,6 +150,19 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 break;
             }
 
+            case OpCode::LinkText: {
+                std::string url = read_length_and_string(data, size, offset);
+                std::string hover = read_length_and_string(data, size, offset);
+                output += "&link(" + url;
+                if (!hover.empty()) {
+                    output += "," + hover;
+                }
+                output += "){";
+                parse_inline_bytecode(data, size, offset, output);
+                output += "};";
+                break;
+            }
+
             case OpCode::Accordion: {
                 if (offset + 3 > size) break;
                 uint8_t brace_level = data[offset++];
@@ -167,12 +181,12 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 output += ")";
                 output += std::string(brace_level, '{') + "\n";
 
-                if (offset < size) {
-                    uint8_t has_children = data[offset++];
-                    if (has_children) {
-                        parse_bytecode_recursive(data, size, offset, output);
-                    }
-                }
+                if (offset + 2 > size) break;
+                uint16_t children_size = data[offset] | (data[offset+1] << 8);
+                offset += 2;
+
+                size_t children_end = offset + children_size;
+                parse_bytecode_recursive(data, size, offset, output, children_end);
 
                 output += std::string(brace_level, '}') + "\n";
                 break;
