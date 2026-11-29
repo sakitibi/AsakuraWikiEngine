@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstdint>
 #include "compiler_engine.h"
-#include "decompiler.h"
+#include "decompiler_engine.h"
 
 #ifndef EMSCRIPTEN_KEEPSAFE
 #define EMSCRIPTEN_KEEPSAFE

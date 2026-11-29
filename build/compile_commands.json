@@ -1,0 +1,38 @@
+[
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/main.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/main.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/main.cpp",
+  "output": "CMakeFiles/wikic.dir/src/main.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/compiler_engine.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/compiler_engine.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/compiler_engine.cpp",
+  "output": "CMakeFiles/wikic.dir/src/compiler_engine.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/bytecode_emitter.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/bytecode_emitter.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/bytecode_emitter.cpp",
+  "output": "CMakeFiles/wikic.dir/src/bytecode_emitter.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/inline_parser.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/inline_parser.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/inline_parser.cpp",
+  "output": "CMakeFiles/wikic.dir/src/inline_parser.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/decompiler_engine.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/decompiler_engine.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/decompiler_engine.cpp",
+  "output": "CMakeFiles/wikic.dir/src/decompiler_engine.cpp.o"
+},
+{
+  "directory": "/Applications/AsakuraWikiEngine/build",
+  "command": "/usr/bin/clang++   -g -std=gnu++17 -arch arm64 -o CMakeFiles/wikic.dir/src/inline_decompiler.cpp.o -c /Applications/AsakuraWikiEngine/src/compiler/src/inline_decompiler.cpp",
+  "file": "/Applications/AsakuraWikiEngine/src/compiler/src/inline_decompiler.cpp",
+  "output": "CMakeFiles/wikic.dir/src/inline_decompiler.cpp.o"
+}
+]

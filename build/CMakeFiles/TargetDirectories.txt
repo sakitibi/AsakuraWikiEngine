@@ -1,0 +1,3 @@
+/Applications/AsakuraWikiEngine/build/CMakeFiles/wikic.dir
+/Applications/AsakuraWikiEngine/build/CMakeFiles/edit_cache.dir
+/Applications/AsakuraWikiEngine/build/CMakeFiles/rebuild_cache.dir
