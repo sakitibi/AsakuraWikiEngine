@@ -116,11 +116,7 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     }
 
     BytecodeEmitter value_writer;
-    if (is_array_or_object_literal(raw_value)) {
-        parse_complex_value(raw_value, value_writer);
-    } else {
-        InlineParser::parse_inline_recursive(raw_value, value_writer);
-    }
+    parse_complex_value(raw_value, value_writer);
 
     writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
     writer.write_raw_string(var_name);

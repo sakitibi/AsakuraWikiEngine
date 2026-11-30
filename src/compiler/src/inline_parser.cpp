@@ -6,7 +6,6 @@
 void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& writer) {
     size_t i = 0;
     while (i < input.size()) {
-        // 空白スキップ
         while (i < input.size() && (input[i] == ' ' || input[i] == '\t' || input[i] == '\r' || input[i] == '\n')) {
             i++;
         }
@@ -27,6 +26,49 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
         if (input[i] == '&') {
             size_t paren_start = input.find('(', i);
             size_t brace_start = input.find('{', i);
+
+            if (paren_start != std::string::npos && (brace_start == std::string::npos || paren_start < brace_start)) {
+                std::string plugin_name = input.substr(i + 1, paren_start - (i + 1));
+                std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);
+
+                if (plugin_name == "var-use") {
+                    size_t paren_end = std::string::npos;
+                    int paren_depth = 0;
+                    for (size_t j = paren_start; j < input.size(); ++j) {
+                        if (input[j] == '(') paren_depth++;
+                        else if (input[j] == ')') {
+                            paren_depth--;
+                            if (paren_depth == 0) {
+                                paren_end = j;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (paren_end != std::string::npos) {
+                        size_t semicolon_pos = input.find(';', paren_end + 1);
+                        bool valid_semicolon = (semicolon_pos != std::string::npos && 
+                            trim(input.substr(paren_end + 1, semicolon_pos - (paren_end + 1))).empty());
+
+                        if (valid_semicolon) {
+                            std::string args_part = input.substr(paren_start + 1, paren_end - paren_start - 1);
+                            std::string var_name = args_part;
+                            std::string var_path = "";
+                            size_t comma = args_part.find(',');
+                            if (comma != std::string::npos) {
+                                var_name = trim(args_part.substr(0, comma));
+                                var_path = trim(args_part.substr(comma + 1));
+                            }
+                            writer.write_byte(static_cast<uint8_t>(OpCode::VarUse));
+                            writer.write_raw_string(var_name);
+                            writer.write_raw_string(var_path);
+
+                            i = semicolon_pos + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
 
             if (brace_start != std::string::npos && (paren_start == std::string::npos || brace_start < paren_start)) {
                 std::string plugin_name = input.substr(i + 1, brace_start - (i + 1));
@@ -75,7 +117,7 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                 std::string plugin_name = input.substr(i + 1, paren_start - (i + 1));
                 std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);
 
-                if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link" || plugin_name == "var-use") {
+                if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link") {
                     size_t paren_end = std::string::npos;
                     int paren_depth = 0;
                     for (size_t j = paren_start; j < input.size(); ++j) {
@@ -142,20 +184,6 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                                     writer.write_raw_string(url);
                                     writer.write_raw_string(hover);
                                     parse_inline_recursive(inner_content, writer);
-                                } else if (plugin_name == "var-use") {
-                                    size_t comma = args_part.find(',');
-                                    std::string var_name = args_part;
-                                    std::string var_path = "";
-                                    if (comma != std::string::npos) {
-                                        var_name = trim(args_part.substr(0, comma));
-                                        var_path = trim(args_part.substr(comma + 1));
-                                    }
-                                    writer.write_byte(static_cast<uint8_t>(OpCode::VarUse));
-                                    writer.write_raw_string(var_name);
-                                    writer.write_raw_string(var_path);
-
-                                    i = semicolon_pos + 1;
-                                    continue;
                                 }
 
                                 i = semicolon_pos + 1;

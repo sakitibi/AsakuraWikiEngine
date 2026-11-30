@@ -111,18 +111,69 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             return text;
         }
         case OpCode::CenterAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset, constants);
-            ss << "<div style=\"text-align: center;\">" << innerHtml << "</div>\n";
+            std::ostringstream innerHtml;
+            while (offset < size) {
+                size_t temp_offset = offset;
+                if (temp_offset >= size) break;
+                OpCode next_op = static_cast<OpCode>(data[temp_offset]);
+
+                if (next_op == OpCode::Heading1 || next_op == OpCode::Heading2 || next_op == OpCode::Heading3 ||
+                    next_op == OpCode::Accordion || next_op == OpCode::ConstDecl ||
+                    next_op == OpCode::CenterAlign || next_op == OpCode::RightAlign || next_op == OpCode::LeftAlign) {
+                    break;
+                }
+
+                innerHtml << render_node(design_color, data, size, offset, constants);
+
+                if (next_op == OpCode::TextEnd) {
+                    break;
+                }
+            }
+            ss << "<div style=\"text-align: center;\">" << innerHtml.str() << "</div>\n";
             return ss.str();
         }
         case OpCode::RightAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset, constants);
-            ss << "<div style=\"text-align: right;\">" << innerHtml << "</div>\n";
+            std::ostringstream innerHtml;
+            while (offset < size) {
+                size_t temp_offset = offset;
+                if (temp_offset >= size) break;
+                OpCode next_op = static_cast<OpCode>(data[temp_offset]);
+
+                if (next_op == OpCode::Heading1 || next_op == OpCode::Heading2 || next_op == OpCode::Heading3 ||
+                    next_op == OpCode::Accordion || next_op == OpCode::ConstDecl ||
+                    next_op == OpCode::CenterAlign || next_op == OpCode::RightAlign || next_op == OpCode::LeftAlign) {
+                    break;
+                }
+
+                innerHtml << render_node(design_color, data, size, offset, constants);
+
+                if (next_op == OpCode::TextEnd) {
+                    break;
+                }
+            }
+            ss << "<div style=\"text-align: right;\">" << innerHtml.str() << "</div>\n";
             return ss.str();
         }
         case OpCode::LeftAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset, constants);
-            ss << "<div style=\"text-align: left;\">" << innerHtml << "</div>\n";
+            std::ostringstream innerHtml;
+            while (offset < size) {
+                size_t temp_offset = offset;
+                if (temp_offset >= size) break;
+                OpCode next_op = static_cast<OpCode>(data[temp_offset]);
+
+                if (next_op == OpCode::Heading1 || next_op == OpCode::Heading2 || next_op == OpCode::Heading3 ||
+                    next_op == OpCode::Accordion || next_op == OpCode::ConstDecl ||
+                    next_op == OpCode::CenterAlign || next_op == OpCode::RightAlign || next_op == OpCode::LeftAlign) {
+                    break;
+                }
+
+                innerHtml << render_node(design_color, data, size, offset, constants);
+
+                if (next_op == OpCode::TextEnd) {
+                    break;
+                }
+            }
+            ss << "<div style=\"text-align: left;\">" << innerHtml.str() << "</div>\n";
             return ss.str();
         }
         case OpCode::ColorText: {
