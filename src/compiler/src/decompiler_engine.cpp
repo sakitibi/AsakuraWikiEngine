@@ -23,6 +23,44 @@ std::string WikiDecompilerEngine::read_length_and_string(const uint8_t* data, si
     return s;
 }
 
+void WikiDecompilerEngine::decompile_complex_value(const uint8_t* data, size_t size, size_t& offset, std::string& output, size_t end_offset) {
+    if (offset >= end_offset || offset >= size) return;
+
+    uint8_t marker = data[offset++];
+    if (marker == 0x51) { // Array
+        if (offset + 2 > size) return;
+        uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+        offset += 2;
+
+        output += "[";
+        for (uint16_t i = 0; i < count; ++i) {
+            decompile_complex_value(data, size, offset, output, end_offset);
+            if (i + 1 < count) output += ", ";
+        }
+        output += "]";
+    }
+    else if (marker == 0x52) { // Object
+        if (offset + 2 > size) return;
+        uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+        offset += 2;
+
+        output += "{";
+        for (uint16_t i = 0; i < count; ++i) {
+            std::string key = read_length_and_string(data, size, offset);
+            output += key + ": ";
+            decompile_complex_value(data, size, offset, output, end_offset);
+            if (i + 1 < count) output += ", ";
+        }
+        output += "}";
+    }
+    else if (marker == 0x53) { // Primitive
+        InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
+    }
+    else {
+        offset--;
+    }
+}
+
 void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t size, size_t& offset, std::string& output, size_t end_offset) {
     std::string pending_anchor = "";
     if (end_offset == 0) end_offset = size;
@@ -113,6 +151,23 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 output += "){";
                 InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
                 output += "};";
+                break;
+            }
+
+            case OpCode::ConstDecl: {
+                std::string var_name = read_length_and_string(data, size, offset);
+                std::string var_type = read_length_and_string(data, size, offset);
+
+                if (offset + 2 > size) break;
+                uint16_t val_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+                offset += 2;
+
+                size_t val_end = offset + val_size;
+                std::string val_str = "";
+                decompile_complex_value(data, size, offset, val_str, val_end);
+                offset = val_end;
+
+                output += "#const(" + var_name + ", " + var_type + "){" + val_str + "};\n";
                 break;
             }
 

@@ -7,15 +7,58 @@
 std::string WikiVM::render(const std::string design_color, const uint8_t* data, size_t size) {
     std::ostringstream html;
     size_t offset = 0;
+    std::map<std::string, ConstValue> constants;
 
     while (offset < size) {
-        html << render_node(design_color, data, size, offset);
+        html << render_node(design_color, data, size, offset, constants);
     }
 
     return html.str();
 }
 
-std::string WikiVM::render_node(const std::string design_color, const uint8_t* data, size_t size, size_t& offset) {
+ConstValue WikiVM::evaluate_complex_value(const std::string& design_color, const uint8_t* data, size_t size, size_t& offset, size_t end_offset, std::map<std::string, ConstValue>& constants) {
+    ConstValue val;
+    if (offset >= end_offset || offset >= size) return val;
+
+    uint8_t marker = data[offset++];
+    if (marker == 0x51) {
+        val.type = ValueType::Array;
+        if (offset + 2 > size) return val;
+        uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+        offset += 2;
+
+        for (uint16_t i = 0; i < count; ++i) {
+            val.array_elements.push_back(evaluate_complex_value(design_color, data, size, offset, end_offset, constants));
+        }
+    }
+    else if (marker == 0x52) {
+        val.type = ValueType::Object;
+        if (offset + 2 > size) return val;
+        uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+        offset += 2;
+
+        for (uint16_t i = 0; i < count; ++i) {
+            std::string key = read_string(data, offset);
+            ConstValue fieldVal = evaluate_complex_value(design_color, data, size, offset, end_offset, constants);
+            val.object_fields[key] = fieldVal;
+        }
+    }
+    else if (marker == 0x53) {
+        val.type = ValueType::Primitive;
+        size_t temp_offset = offset;
+        std::ostringstream prim_ss;
+        prim_ss << render_node(design_color, data, size, temp_offset, constants);
+        val.primitive_value = prim_ss.str();
+        offset = temp_offset;
+    }
+    else {
+        offset--;
+    }
+
+    return val;
+}
+
+std::string WikiVM::render_node(const std::string design_color, const uint8_t* data, size_t size, size_t& offset, std::map<std::string, ConstValue>& constants) {
     if (offset >= size) return "";
 
     OpCode op = static_cast<OpCode>(data[offset++]);
@@ -28,17 +71,17 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             return text;
         }
         case OpCode::CenterAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<div style=\"text-align: center;\">" << innerHtml << "</div>\n";
             return ss.str();
         }
         case OpCode::RightAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<div style=\"text-align: right;\">" << innerHtml << "</div>\n";
             return ss.str();
         }
         case OpCode::LeftAlign: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<div style=\"text-align: left;\">" << innerHtml << "</div>\n";
             return ss.str();
         }
@@ -46,7 +89,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             std::string color = read_string(data, offset);
             std::string bgColor = read_string(data, offset);
             
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
 
             ss << "<span style=\"";
             if (!color.empty()) {
@@ -61,30 +104,30 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
         case OpCode::SizeText: {
             std::string sizeVal = read_string(data, offset);
             
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
 
             ss << "<span style=\"font-size: " << sizeVal << "px;\">" << innerHtml << "</span>";
             return ss.str();
         }
         case OpCode::Strikethrough: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<span class=\"strike-through\">" << innerHtml << "</span>";
             return ss.str();
         }
         case OpCode::BoldText: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<span class=\"fw-bold\">" << innerHtml << "</span>";
             return ss.str();
         }
         case OpCode::ItalicText: {
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             ss << "<span class=\"fst-italic\">" << innerHtml << "</span>";
             return ss.str();
         }
         case OpCode::LinkText: {
             std::string url = read_string(data, offset);
             std::string hover = read_string(data, offset);
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
 
             ss << "<a href=\"" << url << "\"";
             if (!hover.empty()) {
@@ -95,7 +138,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
         }
         case OpCode::Heading1: {
             std::string anchor = read_string(data, offset);
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             expect_end(data, size, offset);
             if (!anchor.empty()) {
                 ss << "<a href=\"#" << anchor << "\"><h2 class=\"header_" << design_color << "\">" << innerHtml << "</h2></a>\n";
@@ -106,7 +149,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
         }
         case OpCode::Heading2: {
             std::string anchor = read_string(data, offset);
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             expect_end(data, size, offset);
             if (!anchor.empty()) {
                 ss << "<a href=\"#" << anchor << "\"><h3 class=\"header_" << design_color << "\">" << innerHtml << "</h3></a>\n";
@@ -117,7 +160,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
         }
         case OpCode::Heading3: {
             std::string anchor = read_string(data, offset);
-            std::string innerHtml = render_node(design_color, data, size, offset);
+            std::string innerHtml = render_node(design_color, data, size, offset, constants);
             expect_end(data, size, offset);
             if (!anchor.empty()) {
                 ss << "<a href=\"#" << anchor << "\"><h4 class=\"header_" << design_color << "\">" << innerHtml << "</h4></a>\n";
@@ -125,6 +168,22 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
                 ss << "<h4 class=\"header_" << design_color << "\">" << innerHtml << "</h4>\n";
             }
             return ss.str();
+        }
+        case OpCode::ConstDecl: {
+            std::string varName = read_string(data, offset);
+            std::string varType = read_string(data, offset);
+
+            if (offset + 2 > size) break;
+            uint16_t val_size = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
+            offset += 2;
+
+            size_t val_end = offset + val_size;
+            
+            ConstValue evaluatedVal = evaluate_complex_value(design_color, data, size, offset, val_end, constants);
+            constants[varName] = evaluatedVal;
+
+            offset = val_end;
+            return "";
         }
         case OpCode::Accordion: {
             offset++;
@@ -138,7 +197,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             size_t title_end = offset + title_size;
             std::string titleHtml = "";
             while (offset < title_end && offset < size) {
-                titleHtml += render_node(design_color, data, size, offset);
+                titleHtml += render_node(design_color, data, size, offset, constants);
             }
             offset = title_end;
 
@@ -149,7 +208,7 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
             size_t children_end = offset + children_size;
             std::ostringstream innerHtml;
             while (offset < children_end && offset < size) {
-                innerHtml << render_node(design_color, data, size, offset);
+                innerHtml << render_node(design_color, data, size, offset, constants);
             }
             offset = children_end;
 

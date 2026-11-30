@@ -1,0 +1,18 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <unordered_set>
+#include "bytecode_emitter.h"
+
+class ConstCompiler {
+    private:
+        std::unordered_set<std::string> declared_constants;
+
+        static bool is_array_or_object_literal(const std::string& val);
+        static void parse_complex_value(const std::string& raw_value, BytecodeEmitter& writer);
+    public:
+        bool try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
+        static std::string trim(const std::string& str);
+        static std::vector<std::string> split_top_level_args(const std::string& input);
+};

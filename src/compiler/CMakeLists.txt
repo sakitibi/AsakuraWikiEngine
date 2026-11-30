@@ -8,6 +8,8 @@ add_executable(wikic
     src/compiler_engine.cpp
     src/bytecode_emitter.cpp
     src/inline_parser.cpp
+    src/const_compiler.cpp
+    src/type_parser.cpp
     src/decompiler_engine.cpp
     src/inline_decompiler.cpp
 )
