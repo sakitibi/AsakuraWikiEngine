@@ -18,4 +18,5 @@ enum class OpCode : uint8_t {
     BoldText      = 0x0F,
     ItalicText    = 0x10,
     ConstDecl     = 0x11,
+    VarUse        = 0x12,
 };

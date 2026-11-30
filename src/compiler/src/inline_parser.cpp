@@ -75,7 +75,7 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                 std::string plugin_name = input.substr(i + 1, paren_start - (i + 1));
                 std::transform(plugin_name.begin(), plugin_name.end(), plugin_name.begin(), ::tolower);
 
-                if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link") {
+                if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link" || plugin_name == "var-use") {
                     size_t paren_end = std::string::npos;
                     int paren_depth = 0;
                     for (size_t j = paren_start; j < input.size(); ++j) {
@@ -142,6 +142,20 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                                     writer.write_raw_string(url);
                                     writer.write_raw_string(hover);
                                     parse_inline_recursive(inner_content, writer);
+                                } else if (plugin_name == "var-use") {
+                                    size_t comma = args_part.find(',');
+                                    std::string var_name = args_part;
+                                    std::string var_path = "";
+                                    if (comma != std::string::npos) {
+                                        var_name = trim(args_part.substr(0, comma));
+                                        var_path = trim(args_part.substr(comma + 1));
+                                    }
+                                    writer.write_byte(static_cast<uint8_t>(OpCode::VarUse));
+                                    writer.write_raw_string(var_name);
+                                    writer.write_raw_string(var_path);
+
+                                    i = semicolon_pos + 1;
+                                    continue;
                                 }
 
                                 i = semicolon_pos + 1;

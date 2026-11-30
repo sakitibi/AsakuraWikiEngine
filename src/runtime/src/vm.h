@@ -32,4 +32,5 @@ class WikiVM {
         static ConstValue evaluate_complex_value(const std::string& design_color, const uint8_t* data, size_t size, size_t& offset, size_t end_offset, std::map<std::string, ConstValue>& constants);
         static std::string read_string(const uint8_t* data, size_t& offset);
         static void expect_end(const uint8_t* data, size_t size, size_t& offset);
+        static ConstValue resolve_path(const ConstValue& root, const std::string& path);
 };

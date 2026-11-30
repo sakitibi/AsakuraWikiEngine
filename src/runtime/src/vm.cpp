@@ -58,6 +58,46 @@ ConstValue WikiVM::evaluate_complex_value(const std::string& design_color, const
     return val;
 }
 
+ConstValue WikiVM::resolve_path(const ConstValue& root, const std::string& path) {
+    ConstValue current = root;
+    size_t i = 0;
+    while (i < path.size()) {
+        while (i < path.size() && (path[i] == ' ' || path[i] == '.')) i++;
+        if (i >= path.size()) break;
+
+        if (path[i] == '[') {
+            i++;
+            size_t close_idx = path.find(']', i);
+            if (close_idx == std::string::npos) break;
+            std::string idx_str = path.substr(i, close_idx - i);
+            int index = std::stoi(idx_str);
+            i = close_idx + 1;
+
+            if (current.type == ValueType::Array && index >= 0 && index < current.array_elements.size()) {
+                current = current.array_elements[index];
+            } else {
+                return {ValueType::Primitive, "", {}, {}};
+            }
+        } else {
+            size_t next_dot = path.find('.', i);
+            size_t next_bracket = path.find('[', i);
+            size_t end = path.size();
+            if (next_dot != std::string::npos && next_dot < end) end = next_dot;
+            if (next_bracket != std::string::npos && next_bracket < end) end = next_bracket;
+
+            std::string key = path.substr(i, end - i);
+            i = end;
+
+            if (current.type == ValueType::Object && current.object_fields.find(key) != current.object_fields.end()) {
+                current = current.object_fields[key];
+            } else {
+                return {ValueType::Primitive, "", {}, {}};
+            }
+        }
+    }
+    return current;
+}
+
 std::string WikiVM::render_node(const std::string design_color, const uint8_t* data, size_t size, size_t& offset, std::map<std::string, ConstValue>& constants) {
     if (offset >= size) return "";
 
@@ -231,6 +271,20 @@ std::string WikiVM::render_node(const std::string design_color, const uint8_t* d
                << "    </div>\n"
                << "  </div>\n"
                << "</div>\n";
+            return ss.str();
+        }
+        case OpCode::VarUse: {
+            std::string varName = read_string(data, offset);
+            std::string varPath = read_string(data, offset);
+
+            if (constants.find(varName) != constants.end()) {
+                ConstValue resolved = resolve_path(constants[varName], varPath);
+                if (resolved.type == ValueType::Primitive) {
+                    ss << resolved.primitive_value;
+                } else {
+                    ss << "[Complex Value]";
+                }
+            }
             return ss.str();
         }
         default:

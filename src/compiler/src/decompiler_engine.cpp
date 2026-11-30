@@ -206,6 +206,17 @@ void WikiDecompilerEngine::parse_bytecode_recursive(const uint8_t* data, size_t 
                 break;
             }
 
+            case OpCode::VarUse: {
+                std::string var_name = read_length_and_string(data, size, offset);
+                std::string var_path = read_length_and_string(data, size, offset);
+                output += "&var-use(" + var_name;
+                if (!var_path.empty()) {
+                    output += ", " + var_path;
+                }
+                output += ");";
+                break;
+            }
+
             default:
                 break;
         }
