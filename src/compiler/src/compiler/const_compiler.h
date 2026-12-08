@@ -8,7 +8,6 @@
 class ConstCompiler {
     private:
         std::unordered_set<std::string> declared_constants;
-
         static bool is_array_or_object_literal(const std::string& val);
         static void parse_complex_value(
             const std::string& raw_value,
