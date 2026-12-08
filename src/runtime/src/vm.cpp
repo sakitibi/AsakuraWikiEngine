@@ -15,7 +15,6 @@ std::string WikiVM::render(const std::string design_color, const uint8_t* data, 
     while (offset < size) {
         html << render_node(design_color, data, size, offset, constants);
     }
-
     return html.str();
 }
 
