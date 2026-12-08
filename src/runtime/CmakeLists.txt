@@ -7,6 +7,10 @@ set(CMAKE_CXX_STANDARD 17)
 add_executable(wiki_runtime
     src/main.cpp
     src/vm.cpp
+    src/block_renderer.cpp
+    src/inline_renderer.cpp
+    src/value_evaluator.cpp
+    src/vm_stream_reader.cpp
 )
 
 target_link_options(wiki_runtime PRIVATE

@@ -5,8 +5,8 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
-#include "compiler_engine.h"
-#include "decompiler_engine.h"
+#include "compiler/compiler_engine.h"
+#include "decompiler/decompiler_engine.h"
 
 extern "C" {
     EMSCRIPTEN_KEEPALIVE

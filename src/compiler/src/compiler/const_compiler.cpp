@@ -1,7 +1,8 @@
 #include "const_compiler.h"
 #include "inline_parser.h"
 #include "type_parser.h"
-#include "../../shared_include/opcode.h"
+#include "type_validator.h"
+#include "../../../shared_include/opcode.h"
 #include <regex>
 #include <algorithm>
 
@@ -108,7 +109,7 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     index++;
 
     auto expected_type = TypeParser::parse_type(var_type_str);
-    bool type_matched = TypeParser::validate_value_against_type(raw_value, expected_type);
+    bool type_matched = TypeValidator::validate_value_against_type(raw_value, expected_type);
 
     std::string actual_type_str = var_type_str;
     if (!type_matched) {

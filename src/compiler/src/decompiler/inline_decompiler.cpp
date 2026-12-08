@@ -1,5 +1,5 @@
 #include "inline_decompiler.h"
-#include "../../shared_include/opcode.h"
+#include "../../../shared_include/opcode.h"
 
 std::string InlineDecompiler::read_length_and_string(const uint8_t* data, size_t size, size_t& offset) {
     if (offset >= size) return "";

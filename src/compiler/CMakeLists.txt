@@ -5,13 +5,18 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(wikic
     src/main.cpp
-    src/compiler_engine.cpp
-    src/bytecode_emitter.cpp
-    src/inline_parser.cpp
-    src/const_compiler.cpp
-    src/type_parser.cpp
-    src/decompiler_engine.cpp
-    src/inline_decompiler.cpp
+    
+    src/compiler/compiler_engine.cpp
+    src/compiler/bytecode_emitter.cpp
+    src/compiler/inline_parser.cpp
+    src/compiler/const_compiler.cpp
+    src/compiler/type_parser.cpp
+    src/compiler/type_validator.cpp
+
+    src/decompiler/decompiler_engine.cpp
+    src/decompiler/inline_decompiler.cpp
+    src/decompiler/bytecode_reader.cpp
+    src/decompiler/value_decompiler.cpp
 )
 
 target_link_options(wikic PRIVATE
