@@ -59,11 +59,15 @@ bool ConstCompiler::is_array_or_object_literal(const std::string& val) {
     return (first == '[' && last == ']') || (first == '{' && last == '}');
 }
 
-void ConstCompiler::parse_complex_value(const std::string& raw_value, BytecodeEmitter& writer) {
+void ConstCompiler::parse_complex_value(
+    const std::string& raw_value,
+    BytecodeEmitter& writer,
+    bool force_primitive
+) {
     std::string val = trim(raw_value);
     if (val.empty()) return;
 
-    if (val.size() >= 2 && val.front() == '[' && val.back() == ']') {
+    if (!force_primitive && val.size() >= 2 && val.front() == '[' && val.back() == ']') {
         writer.write_byte(0x51);
         std::string inner = trim(val.substr(1, val.size() - 2));
         auto elements = split_top_level_args(inner);
@@ -73,10 +77,10 @@ void ConstCompiler::parse_complex_value(const std::string& raw_value, BytecodeEm
         writer.write_byte(static_cast<uint8_t>((elem_count >> 8) & 0xFF));
 
         for (const auto& elem : elements) {
-            parse_complex_value(elem, writer);
+            parse_complex_value(elem, writer, false);
         }
     }
-    else if (val.size() >= 2 && val.front() == '{' && val.back() == '}') {
+    else if (!force_primitive && val.size() >= 2 && val.front() == '{' && val.back() == '}') {
         writer.write_byte(0x52);
         std::string inner = trim(val.substr(1, val.size() - 2));
         auto fields = split_top_level_args(inner);
@@ -92,7 +96,7 @@ void ConstCompiler::parse_complex_value(const std::string& raw_value, BytecodeEm
                 if (key.empty() || fval.empty()) continue;
 
                 fields_buf.write_raw_string(key);
-                parse_complex_value(fval, fields_buf);
+                parse_complex_value(fval, fields_buf, false);
                 valid_field_count++;
             }
         }

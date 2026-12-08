@@ -10,7 +10,11 @@ class ConstCompiler {
         std::unordered_set<std::string> declared_constants;
 
         static bool is_array_or_object_literal(const std::string& val);
-        static void parse_complex_value(const std::string& raw_value, BytecodeEmitter& writer);
+        static void parse_complex_value(
+            const std::string& raw_value,
+            BytecodeEmitter& writer,
+            bool force_primitive = false
+        );
     public:
         bool try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
         static std::string trim(const std::string& str);
