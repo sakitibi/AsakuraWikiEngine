@@ -72,7 +72,7 @@ std::string WikiVM::render_node(
             ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
                 design_color, data, size, offset, val_end, constants, next_node
             );
-            constants[varName] = evaluatedVal;
+            constants[varName] = ValueEvaluator::normalize_primitive_if_needed(evaluatedVal, varType);
 
             offset = val_end;
             return "";

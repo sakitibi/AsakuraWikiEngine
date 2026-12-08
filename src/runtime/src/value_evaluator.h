@@ -27,6 +27,11 @@ class ValueEvaluator {
             const NodeRenderer& render_node
         );
 
+        static ConstValue normalize_primitive_if_needed(
+            const ConstValue& val,
+            const std::string& declared_type
+        );
+
         static ConstValue resolve_path(
             const ConstValue& root,
             const std::string& path,

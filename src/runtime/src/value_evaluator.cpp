@@ -29,6 +29,57 @@ std::string ValueEvaluator::resolve_key_token(
     return trimmed;
 }
 
+namespace {
+    bool is_primitive_type_name(const std::string& t) {
+        return t == "string" || t == "number" || t == "boolean" || t == "bool";
+    }
+
+    std::string flatten_to_primitive_string(const ConstValue& v) {
+        if (v.type == ValueType::Primitive) {
+            return v.primitive_value;
+        }
+        if (v.type == ValueType::Array) {
+            std::ostringstream oss;
+            oss << "[";
+            for (size_t i = 0; i < v.array_elements.size(); ++i) {
+                if (i > 0) oss << ", ";
+                oss << flatten_to_primitive_string(v.array_elements[i]);
+            }
+            oss << "]";
+            return oss.str();
+        }
+        if (v.type == ValueType::Object) {
+            std::ostringstream oss;
+            oss << "{";
+            bool first = true;
+            for (const auto& kv : v.object_fields) {
+                if (!first) oss << ", ";
+                first = false;
+                oss << kv.first << ": " << flatten_to_primitive_string(kv.second);
+            }
+            oss << "}";
+            return oss.str();
+        }
+        return "";
+    }
+}
+
+ConstValue ValueEvaluator::normalize_primitive_if_needed(
+    const ConstValue& val,
+    const std::string& declared_type
+) {
+    if (!is_primitive_type_name(declared_type)) {
+        return val;
+    }
+    if (val.type == ValueType::Primitive) {
+        return val;
+    }
+    ConstValue prim;
+    prim.type = ValueType::Primitive;
+    prim.primitive_value = flatten_to_primitive_string(val);
+    return prim;
+}
+
 ConstValue ValueEvaluator::evaluate_complex_value(
     const std::string& design_color,
     const uint8_t* data,
