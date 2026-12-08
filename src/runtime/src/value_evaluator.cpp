@@ -17,11 +17,16 @@ std::string ValueEvaluator::resolve_key_token(
     const std::string& token,
     const std::map<std::string, ConstValue>& constants
 ) {
-    auto it = constants.find(token);
+    size_t first = token.find_first_not_of(" \t\n\r");
+    if (first == std::string::npos) return "";
+    size_t last = token.find_last_not_of(" \t\n\r");
+    std::string trimmed = token.substr(first, (last - first + 1));
+
+    auto it = constants.find(trimmed);
     if (it != constants.end() && it->second.type == ValueType::Primitive) {
         return it->second.primitive_value;
     }
-    return token;
+    return trimmed;
 }
 
 ConstValue ValueEvaluator::evaluate_complex_value(
@@ -65,13 +70,9 @@ ConstValue ValueEvaluator::evaluate_complex_value(
     }
     else if (marker == 0x53) {
         val.type = ValueType::Primitive;
-        size_t temp_offset = offset;
-        std::ostringstream prim_ss;
-        while (temp_offset < end_offset && temp_offset < size) {
-            prim_ss << render_node(design_color, data, size, temp_offset, constants);
+        if (offset < end_offset && offset < size) {
+            val.primitive_value = render_node(design_color, data, size, offset, constants);
         }
-        val.primitive_value = prim_ss.str();
-        offset = temp_offset;
     }
     else {
         offset--;

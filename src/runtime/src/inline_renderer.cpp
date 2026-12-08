@@ -2,6 +2,21 @@
 #include "vm_stream_reader.h"
 #include <sstream>
 
+std::string InlineRenderer::escape_attr(const std::string& value) {
+    std::string out;
+    out.reserve(value.size());
+    for (char c : value) {
+        switch (c) {
+            case '&':  out += "&amp;"; break;
+            case '"':  out += "&quot;"; break;
+            case '<':  out += "&lt;"; break;
+            case '>':  out += "&gt;"; break;
+            default:   out += c; break;
+        }
+    }
+    return out;
+}
+
 std::string InlineRenderer::render_text(const uint8_t* data, size_t size, size_t& offset) {
     std::string text = VmStreamReader::read_string(data, size, offset);
     VmStreamReader::expect_end(data, size, offset);
@@ -23,10 +38,10 @@ std::string InlineRenderer::render_color(
     std::ostringstream ss;
     ss << "<span style=\"";
     if (!color.empty()) {
-        ss << "color: " << color << "; ";
+        ss << "color: " << escape_attr(color) << ";";
     }
     if (!bgColor.empty()) {
-        ss << "background-color: " << bgColor << "; ";
+        ss << "background-color: " << escape_attr(bgColor) << ";";
     }
     ss << "\">" << innerHtml << "</span>";
     return ss.str();
@@ -44,7 +59,7 @@ std::string InlineRenderer::render_size(
     std::string innerHtml = render_node(design_color, data, size, offset, constants);
 
     std::ostringstream ss;
-    ss << "<span style=\"font-size: " << sizeVal << "px;\">" << innerHtml << "</span>";
+    ss << "<span style=\"font-size: " << escape_attr(sizeVal) << "px;\">" << innerHtml << "</span>";
     return ss.str();
 }
 
@@ -97,9 +112,9 @@ std::string InlineRenderer::render_link(
     std::string innerHtml = render_node(design_color, data, size, offset, constants);
 
     std::ostringstream ss;
-    ss << "<a href=\"" << url << "\"";
+    ss << "<a href=\"" << escape_attr(url) << "\"";
     if (!hover.empty()) {
-        ss << " title=\"" << hover << "\"";
+        ss << " title=\"" << escape_attr(hover) << "\"";
     }
     ss << ">" << innerHtml << "</a>";
     return ss.str();

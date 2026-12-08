@@ -84,11 +84,22 @@ std::string WikiVM::render_node(
             std::string varPath = VmStreamReader::read_string(data, size, offset);
 
             auto it = constants.find(varName);
-            if (it != constants.end()) {
-                ConstValue resolved = ValueEvaluator::resolve_path(it->second, varPath, constants);
-                if (resolved.type == ValueType::Primitive) {
-                    return resolved.primitive_value;
+            if (it == constants.end()) {
+                return "";
+            }
+
+            if (varPath.empty()) {
+                if (it->second.type == ValueType::Primitive) {
+                    return it->second.primitive_value;
                 }
+                return "[Complex Value]";
+            }
+
+            ConstValue resolved = ValueEvaluator::resolve_path(it->second, varPath, constants);
+            if (resolved.type == ValueType::Primitive) {
+                return resolved.primitive_value;
+            }
+            if (resolved.type == ValueType::Array || resolved.type == ValueType::Object) {
                 return "[Complex Value]";
             }
             return "";
