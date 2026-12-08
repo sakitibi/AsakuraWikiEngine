@@ -1,4 +1,4 @@
-#include <emscripten/emscripten.h>
+#include <emscripten/em_macros.h>
 #include <string>
 #include <vector>
 #include <sstream>
@@ -8,12 +8,8 @@
 #include "compiler_engine.h"
 #include "decompiler_engine.h"
 
-#ifndef EMSCRIPTEN_KEEPSAFE
-#define EMSCRIPTEN_KEEPSAFE
-#endif
-
 extern "C" {
-    EMSCRIPTEN_KEEPSAFE
+    EMSCRIPTEN_KEEPALIVE
     uint8_t* askr_compile(const char** sources, int count) {
         if (!sources || count <= 0) return nullptr;
 
@@ -65,12 +61,12 @@ extern "C" {
         return buffer;
     }
 
-    EMSCRIPTEN_KEEPSAFE
+    EMSCRIPTEN_KEEPALIVE
     void askr_free_buffer(uint8_t* ptr) {
         free(ptr);
     }
 
-    EMSCRIPTEN_KEEPSAFE
+    EMSCRIPTEN_KEEPALIVE
     void askr_free_string(char* ptr) {
         free(ptr);
     }

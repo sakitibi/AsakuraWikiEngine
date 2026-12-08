@@ -1,4 +1,4 @@
-#include <emscripten/emscripten.h>
+#include <emscripten/em_macros.h>
 #include <string>
 #include "vm.h"
 
