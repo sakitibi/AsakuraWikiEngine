@@ -59,13 +59,14 @@ void ConstValueEncoder::encode_value(
     bool force_primitive,
     const std::string& primitive_type_name
 ) {
-    std::string val = ConstSyntaxUtils::trim(raw_value);
     uint8_t type_code = primitive_type_to_code(primitive_type_name);
-    if (val.empty() && type_code != 0x04 && type_code != 0x05) return;
+    std::string trimmed_check = ConstSyntaxUtils::trim(raw_value);
+    if (raw_value.empty() && type_code != 0x04 && type_code != 0x05) return;
 
-    if (!force_primitive && val.size() >= 2 && val.front() == '[' && val.back() == ']') {
+    if (!force_primitive && trimmed_check.size() >= 2 &&
+        trimmed_check.front() == '[' && trimmed_check.back() == ']') {
         writer.write_byte(0x51);
-        std::string inner = ConstSyntaxUtils::trim(val.substr(1, val.size() - 2));
+        std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
         auto elements = ConstSyntaxUtils::split_top_level_args(inner);
 
         write_u16_le(writer, static_cast<uint16_t>(elements.size()));
@@ -73,9 +74,10 @@ void ConstValueEncoder::encode_value(
             encode_value(elem, writer, false, "string");
         }
     }
-    else if (!force_primitive && val.size() >= 2 && val.front() == '{' && val.back() == '}') {
+    else if (!force_primitive && trimmed_check.size() >= 2 &&
+             trimmed_check.front() == '{' && trimmed_check.back() == '}') {
         writer.write_byte(0x52);
-        std::string inner = ConstSyntaxUtils::trim(val.substr(1, val.size() - 2));
+        std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
         auto fields = ConstSyntaxUtils::split_top_level_args(inner);
 
         BytecodeEmitter fields_buf;
@@ -85,7 +87,7 @@ void ConstValueEncoder::encode_value(
             size_t colon = field.find(':');
             if (colon != std::string::npos) {
                 std::string key = ConstSyntaxUtils::trim(field.substr(0, colon));
-                std::string fval = ConstSyntaxUtils::trim(field.substr(colon + 1));
+                std::string fval = field.substr(colon + 1);
                 if (key.empty() || fval.empty()) continue;
 
                 fields_buf.write_raw_string(key);
@@ -102,7 +104,7 @@ void ConstValueEncoder::encode_value(
     else {
         if (type_code == 0x02) {
             double num = 0.0;
-            if (try_parse_double(val, num)) {
+            if (try_parse_double(trimmed_check, num)) {
                 writer.write_byte(0x53);
                 writer.write_byte(0x02);
                 uint64_t bits = 0;
@@ -111,13 +113,13 @@ void ConstValueEncoder::encode_value(
             } else {
                 writer.write_byte(0x53);
                 writer.write_byte(0x01);
-                write_inline_payload(val, writer);
+                write_inline_payload(raw_value, writer);
             }
         }
         else if (type_code == 0x03) {
             writer.write_byte(0x53);
             writer.write_byte(0x03);
-            uint8_t b = (to_lower_ascii(val) == "true") ? 1 : 0;
+            uint8_t b = (to_lower_ascii(trimmed_check) == "true") ? 1 : 0;
             writer.write_byte(b);
         }
         else if (type_code == 0x04 || type_code == 0x05) {
@@ -127,7 +129,7 @@ void ConstValueEncoder::encode_value(
         else {
             writer.write_byte(0x53);
             writer.write_byte(0x01);
-            write_inline_payload(val, writer);
+            write_inline_payload(raw_value, writer);
         }
     }
 }

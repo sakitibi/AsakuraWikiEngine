@@ -9,7 +9,7 @@ std::string ConstSyntaxUtils::trim(const std::string& str) {
 
 std::vector<std::string> ConstSyntaxUtils::split_top_level_args(const std::string& input) {
     std::vector<std::string> result;
-    if (trim(input).empty()) return result;
+    if (input.empty()) return result;
 
     int paren_depth = 0;
     int brace_depth = 0;
@@ -31,18 +31,12 @@ std::vector<std::string> ConstSyntaxUtils::split_top_level_args(const std::strin
             if (bracket_depth > 0) bracket_depth--;
         }
         else if (c == ',' && paren_depth == 0 && brace_depth == 0 && bracket_depth == 0) {
-            std::string part = trim(input.substr(start, i - start));
-            if (!part.empty()) {
-                result.push_back(part);
-            }
+            result.push_back(input.substr(start, i - start));
             start = i + 1;
         }
     }
 
-    std::string tail = trim(input.substr(start));
-    if (!tail.empty()) {
-        result.push_back(tail);
-    }
+    result.push_back(input.substr(start));
     return result;
 }
 
@@ -132,7 +126,7 @@ bool ConstSyntaxUtils::parse_const_statement(const std::string& line, ParsedCons
 
     out.var_name = trim(args[0]);
     out.var_type_str = trim(args[1]);
-    out.raw_value = trim(trimmed.substr(val_start_brace + 1, val_end_brace - val_start_brace - 1));
+    out.raw_value = trimmed.substr(val_start_brace + 1, val_end_brace - val_start_brace - 1);
 
     return !out.var_name.empty() && !out.var_type_str.empty();
 }

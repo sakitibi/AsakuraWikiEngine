@@ -20,7 +20,10 @@ bool BytecodeReader::read_u16_le(const uint8_t* data, size_t size, size_t& offse
 std::string BytecodeReader::read_length_and_string(const uint8_t* data, size_t size, size_t& offset) {
     uint8_t len = 0;
     if (!read_u8(data, size, offset, len)) return "";
-    if (!can_read(data, size, offset, len)) return "";
+    if (!can_read(data, size, offset, len)) {
+        offset = size;
+        return "";
+    }
 
     std::string s(reinterpret_cast<const char*>(data + offset), len);
     offset += len;

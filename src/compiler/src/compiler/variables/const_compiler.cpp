@@ -4,6 +4,24 @@
 #include "type/type_parser.h"
 #include "type/type_validator.h"
 #include "../../../../shared_include/opcode.h"
+#include <cctype>
+
+namespace {
+    constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
+
+    bool is_basic_primitive_type_name(const std::string& type_name) {
+        std::string lower;
+        lower.reserve(type_name.size());
+        for (char c : type_name) {
+            lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        }
+        return lower == "string" ||
+               lower == "number" ||
+               lower == "boolean" || lower == "bool" ||
+               lower == "null" ||
+               lower == "undefined";
+    }
+}
 
 std::string ConstCompiler::trim(const std::string& str) {
     return ConstSyntaxUtils::trim(str);
@@ -58,11 +76,15 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     BytecodeEmitter value_writer;
     parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name);
 
-    uint8_t header_type_code = ConstValueEncoder::primitive_type_to_code(actual_type_str);
-
     writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
     writer.write_raw_string(parsed.var_name);
-    writer.write_byte(header_type_code);
+
+    if (is_basic_primitive_type_name(actual_type_str)) {
+        writer.write_byte(ConstValueEncoder::primitive_type_to_code(actual_type_str));
+    } else {
+        writer.write_byte(TYPE_CODE_EXTENDED_NAME);
+        writer.write_raw_string(actual_type_str);
+    }
 
     ConstValueEncoder::write_u16_le(writer, static_cast<uint16_t>(value_writer.size()));
     for (size_t k = 0; k < value_writer.size(); ++k) {
