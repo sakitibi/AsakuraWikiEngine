@@ -6,6 +6,19 @@
 #include "../../shared_include/opcode.h"
 #include <sstream>
 
+namespace {
+    std::string type_code_to_string(uint8_t code) {
+        switch (code) {
+            case 0x02: return "number";
+            case 0x03: return "boolean";
+            case 0x04: return "null";
+            case 0x05: return "undefined";
+            case 0x01:
+            default:   return "string";
+        }
+    }
+}
+
 std::string WikiVM::render(const std::string design_color, const uint8_t* data, size_t size) {
     if (!data || size == 0) return "";
     std::ostringstream html;
@@ -13,9 +26,11 @@ std::string WikiVM::render(const std::string design_color, const uint8_t* data, 
     std::map<std::string, ConstValue> constants;
 
     while (offset < size) {
+        size_t before = offset;
         html << render_node(design_color, data, size, offset, constants);
+        if (offset <= before) break;
     }
-    
+
     return html.str();
 }
 
@@ -63,7 +78,10 @@ std::string WikiVM::render_node(
             return BlockRenderer::render_heading(3, design_color, data, size, offset, constants, next_node);
         case OpCode::ConstDecl: {
             std::string varName = VmStreamReader::read_string(data, size, offset);
-            std::string varType = VmStreamReader::read_string(data, size, offset);
+
+            uint8_t type_code = 0x01;
+            if (!VmStreamReader::read_u8(data, size, offset, type_code)) break;
+            std::string varType = type_code_to_string(type_code);
 
             uint16_t val_size = 0;
             if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
@@ -107,6 +125,6 @@ std::string WikiVM::render_node(
         default:
             return "";
     }
-    
+
     return "";
 }
