@@ -17,7 +17,7 @@ void BytecodeEmitter::write_raw_string(const std::string& s) {
     write_length_and_string(s);
 }
 
-const uint8_t* BytecodeEmitter::data() const {
+uint8_t* BytecodeEmitter::data() {
     return buffer.data();
 }
 

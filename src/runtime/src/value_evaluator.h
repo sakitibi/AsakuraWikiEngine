@@ -40,8 +40,4 @@ class ValueEvaluator {
 
     private:
         static std::string read_string(const uint8_t* data, size_t size, size_t& offset);
-        static std::string resolve_key_token(
-            const std::string& token,
-            const std::map<std::string, ConstValue>& constants
-        );
 };

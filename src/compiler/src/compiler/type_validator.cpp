@@ -3,7 +3,7 @@
 #include <map>
 
 bool TypeValidator::validate_key_against_type(const std::string& key, std::shared_ptr<TypeInfo> key_type) {
-    if (!key_type || key_type->kind != TypeKind::Primitive) return false;
+    if (!key_type || key_type->type != Type::Primitive) return false;
     const std::string& tName = key_type->name;
     if (tName == "string") {
         return true;
@@ -24,8 +24,8 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
     if (!expected_type) return false;
     std::string val = TypeParser::trim(raw_value);
 
-    switch (expected_type->kind) {
-        case TypeKind::Primitive: {
+    switch (expected_type->type) {
+        case Type::Primitive: {
             std::string tName = expected_type->name;
             if (tName == "string") {
                 return true;
@@ -45,7 +45,7 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
                 }
             }
         }
-        case TypeKind::Array: {
+        case Type::Array: {
             if (val.size() < 2 || val.front() != '[' || val.back() != ']') return false;
             std::string inner = val.substr(1, val.size() - 2);
             if (TypeParser::trim(inner).empty()) return true;
@@ -58,7 +58,7 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
             }
             return true;
         }
-        case TypeKind::Object: {
+        case Type::Object: {
             if (val.size() < 2 || val.front() != '{' || val.back() != '}') return false;
             std::string inner = val.substr(1, val.size() - 2);
             if (TypeParser::trim(inner).empty()) return expected_type->object_fields.empty();
@@ -100,7 +100,7 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
 
             return true;
         }
-        case TypeKind::Union: {
+        case Type::Union: {
             for (const auto& uType : expected_type->union_types) {
                 if (validate_value_against_type(raw_value, uType)) {
                     return true;

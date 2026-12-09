@@ -46,7 +46,7 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
     auto type_info = std::make_shared<TypeInfo>();
 
     if (str[index] == '{') {
-        type_info->kind = TypeKind::Object;
+        type_info->type = Type::Object;
         index++;
         
         while (index < str.size()) {
@@ -86,7 +86,7 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
                         : "string";
 
                     auto parsed_key_type = parse_type(key_type_str);
-                    if (parsed_key_type && parsed_key_type->kind == TypeKind::Primitive) {
+                    if (parsed_key_type && parsed_key_type->type == Type::Primitive) {
                         type_info->index_key_type = parsed_key_type;
                         type_info->index_value_type = field_type;
                     }
@@ -105,14 +105,14 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
         }
         std::string token = trim(str.substr(start, index - start));
         
-        type_info->kind = TypeKind::Primitive;
+        type_info->type = Type::Primitive;
         type_info->name = token;
     }
 
     while (index + 1 < str.size() && str[index] == '[' && str[index + 1] == ']') {
         index += 2;
         auto array_type = std::make_shared<TypeInfo>();
-        array_type->kind = TypeKind::Array;
+        array_type->type = Type::Array;
         array_type->element_type = type_info;
         type_info = array_type;
     }
@@ -121,9 +121,9 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
         index++;
         auto next_type = parse_type_internal(str, index);
         
-        if (type_info->kind != TypeKind::Union) {
+        if (type_info->type != Type::Union) {
             auto union_type = std::make_shared<TypeInfo>();
-            union_type->kind = TypeKind::Union;
+            union_type->type = Type::Union;
             union_type->union_types.push_back(type_info);
             union_type->union_types.push_back(next_type);
             type_info = union_type;

@@ -9,6 +9,8 @@ add_executable(wiki_runtime
     src/vm.cpp
     src/block_renderer.cpp
     src/inline_renderer.cpp
+    src/path_resolver.cpp
+    src/primitive_decoder.cpp
     src/value_evaluator.cpp
     src/vm_stream_reader.cpp
 )

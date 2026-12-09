@@ -1,6 +1,76 @@
 #include "value_decompiler.h"
 #include "bytecode_reader.h"
 #include "inline_decompiler.h"
+#include <sstream>
+#include <cstring>
+#include <cmath>
+
+namespace {
+    std::string format_decompiled_number(double d) {
+        if (std::isfinite(d) && std::floor(d) == d && std::fabs(d) < 1e15) {
+            std::ostringstream oss;
+            oss << static_cast<long long>(d);
+            return oss.str();
+        }
+        std::ostringstream oss;
+        oss << d;
+        return oss.str();
+    }
+
+    void decompile_primitive_0x53(
+        const uint8_t* data,
+        size_t size,
+        size_t& offset,
+        std::string& output,
+        size_t end_offset
+    ) {
+        if (offset >= end_offset || !BytecodeReader::can_read(data, size, offset, 1)) return;
+
+        uint8_t kind_code = 0;
+        if (!BytecodeReader::read_u8(data, size, offset, kind_code)) return;
+
+        if (kind_code == 0x02) {
+            if (offset + 8 <= size && offset + 8 <= end_offset &&
+                BytecodeReader::can_read(data, size, offset, 8)) {
+                uint64_t bits = 0;
+                for (int b = 0; b < 8; ++b) {
+                    bits |= (static_cast<uint64_t>(data[offset + b]) << (b * 8));
+                }
+                offset += 8;
+                double d = 0.0;
+                std::memcpy(&d, &bits, sizeof(d));
+                output += format_decompiled_number(d);
+            }
+        }
+        else if (kind_code == 0x03) {
+            uint8_t b = 0;
+            if (offset < end_offset && BytecodeReader::read_u8(data, size, offset, b)) {
+                output += (b != 0) ? "true" : "false";
+            }
+        }
+        else if (kind_code == 0x04) {
+            output += "null";
+        }
+        else if (kind_code == 0x05) {
+            output += "undefined";
+        }
+        else {
+            uint16_t inline_size = 0;
+            if (!BytecodeReader::read_u16_le(data, size, offset, inline_size)) return;
+
+            size_t inline_end = offset + inline_size;
+            if (inline_end > size) inline_end = size;
+            if (inline_end > end_offset) inline_end = end_offset;
+
+            while (offset < inline_end) {
+                size_t before = offset;
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, inline_end);
+                if (offset <= before) break;
+            }
+            offset = inline_end;
+        }
+    }
+}
 
 void ValueDecompiler::decompile_complex_value(
     const uint8_t* data,
@@ -41,7 +111,7 @@ void ValueDecompiler::decompile_complex_value(
         output += "}";
     }
     else if (marker == 0x53) {
-        InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
+        decompile_primitive_0x53(data, size, offset, output, end_offset);
     }
     else {
         offset--;

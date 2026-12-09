@@ -5,7 +5,7 @@
 #include <memory>
 #include <map>
 
-enum class TypeKind {
+enum class Type {
     Primitive,
     Array,
     Object,
@@ -13,7 +13,7 @@ enum class TypeKind {
 };
 
 struct TypeInfo {
-    TypeKind kind;
+    Type type;
     std::string name;
     std::shared_ptr<TypeInfo> element_type;
     std::map<std::string, std::shared_ptr<TypeInfo>> object_fields;
