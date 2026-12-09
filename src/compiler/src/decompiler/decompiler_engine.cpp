@@ -21,9 +21,10 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
     size_t end_offset
 ) {
     std::string pending_anchor = "";
-    if (end_offset == 0) end_offset = size;
+    if (end_offset == 0 || end_offset > size) end_offset = size;
 
     while (offset < end_offset && offset < size) {
+        size_t before = offset;
         uint8_t op = 0;
         if (!BytecodeReader::read_u8(data, size, offset, op)) break;
 
@@ -63,19 +64,19 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
 
             case OpCode::Strikethrough:
                 output += "%%";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "%%";
                 break;
 
             case OpCode::BoldText:
                 output += "&bold{";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
                 break;
 
             case OpCode::ItalicText:
                 output += "&italic{";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
                 break;
 
@@ -87,7 +88,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                     output += "," + bgcolor;
                 }
                 output += "){";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
                 break;
             }
@@ -95,7 +96,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
             case OpCode::SizeText: {
                 std::string size_arg = BytecodeReader::read_length_and_string(data, size, offset);
                 output += "&size(" + size_arg + "){";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
                 break;
             }
@@ -108,7 +109,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                     output += "," + hover;
                 }
                 output += "){";
-                InlineDecompiler::parse_inline_bytecode(data, size, offset, output);
+                InlineDecompiler::parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
                 break;
             }
@@ -131,6 +132,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                 if (!BytecodeReader::read_u16_le(data, size, offset, title_size)) break;
 
                 size_t title_end = BytecodeReader::can_read(data, size, offset, title_size) ? (offset + title_size) : size;
+                if (title_end > end_offset) title_end = end_offset;
                 InlineDecompiler::parse_inline_bytecode(data, size, offset, output, title_end);
                 offset = title_end;
 
@@ -147,6 +149,7 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                 if (!BytecodeReader::read_u16_le(data, size, offset, children_size)) break;
 
                 size_t children_end = BytecodeReader::can_read(data, size, offset, children_size) ? (offset + children_size) : size;
+                if (children_end > end_offset) children_end = end_offset;
                 parse_bytecode_recursive(data, size, offset, output, children_end);
                 offset = children_end;
 
@@ -160,6 +163,11 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
 
             default:
                 break;
+        }
+
+        if (offset <= before) {
+            offset = end_offset;
+            break;
         }
     }
 }

@@ -30,6 +30,7 @@ void InlineDecompiler::parse_inline_bytecode(
     if (end_offset == 0 || end_offset > size) end_offset = size;
 
     while (offset < end_offset && offset < size) {
+        size_t before = offset;
         uint8_t op = data[offset++];
 
         switch (static_cast<OpCode>(op)) {
@@ -45,19 +46,19 @@ void InlineDecompiler::parse_inline_bytecode(
                 output += "%%";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "%%";
-                return;
+                break;
 
             case OpCode::BoldText:
                 output += "&bold{";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                return;
+                break;
 
             case OpCode::ItalicText:
                 output += "&italic{";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                return;
+                break;
 
             case OpCode::ColorText: {
                 std::string color = read_length_and_string(data, size, offset, end_offset);
@@ -69,7 +70,7 @@ void InlineDecompiler::parse_inline_bytecode(
                 output += "){";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                return;
+                break;
             }
 
             case OpCode::SizeText: {
@@ -77,7 +78,7 @@ void InlineDecompiler::parse_inline_bytecode(
                 output += "&size(" + size_arg + "){";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                return;
+                break;
             }
 
             case OpCode::LinkText: {
@@ -90,12 +91,30 @@ void InlineDecompiler::parse_inline_bytecode(
                 output += "){";
                 parse_inline_bytecode(data, size, offset, output, end_offset);
                 output += "};";
-                return;
+                break;
+            }
+
+            case OpCode::VarUse: {
+                std::string var_name = read_length_and_string(data, size, offset, end_offset);
+                std::string var_path = read_length_and_string(data, size, offset, end_offset);
+                output += "&var-use(" + var_name;
+                if (!var_path.empty()) {
+                    output += ", " + var_path;
+                }
+                output += ");";
+                break;
             }
 
             default:
-                offset--;
+                if (offset > before) {
+                    offset--;
+                }
                 return;
+        }
+
+        if (offset <= before) {
+            offset = end_offset;
+            break;
         }
     }
 }

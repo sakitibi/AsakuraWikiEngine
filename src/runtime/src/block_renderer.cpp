@@ -14,19 +14,20 @@ std::string BlockRenderer::render_aligned_line(
 ) {
     std::ostringstream innerHtml;
     while (offset < size) {
-        OpCode next_op = static_cast<OpCode>(data[offset]);
-
-        if (next_op == OpCode::Heading1 || next_op == OpCode::Heading2 || next_op == OpCode::Heading3 ||
-            next_op == OpCode::Accordion || next_op == OpCode::ConstDecl ||
-            next_op == OpCode::CenterAlign || next_op == OpCode::RightAlign || next_op == OpCode::LeftAlign) {
+        OpCode peek_op = static_cast<OpCode>(data[offset]);
+        if (peek_op == OpCode::TextEnd) {
+            offset++;
+            break;
+        }
+        if (peek_op == OpCode::Heading1 || peek_op == OpCode::Heading2 || peek_op == OpCode::Heading3 ||
+            peek_op == OpCode::Accordion || peek_op == OpCode::ConstDecl ||
+            peek_op == OpCode::CenterAlign || peek_op == OpCode::RightAlign || peek_op == OpCode::LeftAlign) {
             break;
         }
 
+        size_t before = offset;
         innerHtml << render_node(design_color, data, size, offset, constants);
-
-        if (next_op == OpCode::TextEnd) {
-            break;
-        }
+        if (offset <= before) break;
     }
 
     std::ostringstream ss;
@@ -44,17 +45,33 @@ std::string BlockRenderer::render_heading(
     const NodeRenderer& render_node
 ) {
     std::string anchor = VmStreamReader::read_string(data, size, offset);
-    std::string innerHtml = render_node(design_color, data, size, offset, constants);
-    VmStreamReader::expect_end(data, size, offset);
+    std::ostringstream innerHtml;
+
+    while (offset < size) {
+        OpCode peek_op = static_cast<OpCode>(data[offset]);
+        if (peek_op == OpCode::TextEnd) {
+            offset++;
+            break;
+        }
+        if (peek_op == OpCode::Heading1 || peek_op == OpCode::Heading2 || peek_op == OpCode::Heading3 ||
+            peek_op == OpCode::Accordion || peek_op == OpCode::ConstDecl ||
+            peek_op == OpCode::CenterAlign || peek_op == OpCode::RightAlign || peek_op == OpCode::LeftAlign) {
+            break;
+        }
+
+        size_t before = offset;
+        innerHtml << render_node(design_color, data, size, offset, constants);
+        if (offset <= before) break;
+    }
 
     int hTag = (level == 1) ? 2 : (level == 2) ? 3 : 4;
     std::ostringstream ss;
     if (!anchor.empty()) {
         ss << "<a href=\"#" << anchor << "\"><h" << hTag << " class=\"header_" << design_color << "\">"
-           << innerHtml << "</h" << hTag << "></a>\n";
+           << innerHtml.str() << "</h" << hTag << "></a>\n";
     } else {
         ss << "<h" << hTag << " class=\"header_" << design_color << "\">"
-           << innerHtml << "</h" << hTag << ">\n";
+           << innerHtml.str() << "</h" << hTag << ">\n";
     }
     return ss.str();
 }

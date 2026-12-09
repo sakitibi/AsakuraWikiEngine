@@ -19,6 +19,35 @@ namespace {
             default:   return "string";
         }
     }
+
+    void skip_encoded_type_if_present(
+        const uint8_t* data,
+        size_t size,
+        size_t& offset,
+        uint8_t first_code
+    ) {
+        if (first_code == 0x51) {
+            uint16_t count = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, count)) return;
+            for (uint16_t i = 0; i < count && offset < size; ++i) {
+                uint8_t child_code = 0;
+                if (!VmStreamReader::read_u8(data, size, offset, child_code)) return;
+                skip_encoded_type_if_present(data, size, offset, child_code);
+            }
+        } else if (first_code == 0x52) {
+            uint16_t count = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, count)) return;
+            for (uint16_t i = 0; i < count && offset < size; ++i) {
+                (void)VmStreamReader::read_string(data, size, offset);
+                uint8_t field_code = 0;
+                if (!VmStreamReader::read_u8(data, size, offset, field_code)) return;
+                skip_encoded_type_if_present(data, size, offset, field_code);
+            }
+        } else if (first_code == 0x53) {
+            uint8_t prim_code = 0;
+            (void)VmStreamReader::read_u8(data, size, offset, prim_code);
+        }
+    }
 }
 
 std::string WikiVM::render(const std::string design_color, const uint8_t* data, size_t size) {
@@ -88,6 +117,9 @@ std::string WikiVM::render_node(
             if (type_code == TYPE_CODE_EXTENDED_NAME) {
                 std::string extType = VmStreamReader::read_string(data, size, offset);
                 varType = extType.empty() ? "string" : extType;
+            } else if (type_code == 0x51 || type_code == 0x52 || type_code == 0x53) {
+                skip_encoded_type_if_present(data, size, offset, type_code);
+                varType = "complex";
             } else {
                 varType = type_code_to_string(type_code);
             }
