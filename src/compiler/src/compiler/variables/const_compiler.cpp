@@ -39,10 +39,13 @@ void ConstCompiler::parse_complex_value(
     const std::string& raw_value,
     BytecodeEmitter& writer,
     bool force_primitive,
-    const std::string& primitive_type_name
+    const std::string& primitive_type_name,
+    const std::shared_ptr<TypeInfo>& expected_type
 ) {
-    auto parsed_type = TypeParser::parse_type(primitive_type_name);
-    ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name, parsed_type);
+    std::shared_ptr<TypeInfo> effective_type = expected_type
+        ? expected_type
+        : TypeParser::parse_type(primitive_type_name);
+    ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name, effective_type);
 }
 
 bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer) {
@@ -74,8 +77,10 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
             ? expected_type->name
             : actual_type_str;
 
+    std::shared_ptr<TypeInfo> pass_type = type_matched ? expected_type : nullptr;
+
     BytecodeEmitter value_writer;
-    parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name);
+    parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
 
     writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
     writer.write_raw_string(parsed.var_name);

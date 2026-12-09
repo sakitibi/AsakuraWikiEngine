@@ -65,6 +65,16 @@ namespace {
         return type_info->union_types.empty() ? nullptr : type_info->union_types.front();
     }
 
+    uint8_t infer_code_from_literal(const std::string& trimmed_val) {
+        std::string lower_val = to_lower_ascii(trimmed_val);
+        double num = 0.0;
+        if (try_parse_double(trimmed_val, num)) return 0x02;
+        if (lower_val == "true" || lower_val == "false") return 0x03;
+        if (lower_val == "null") return 0x04;
+        if (lower_val == "undefined") return 0x05;
+        return 0x01;
+    }
+
     uint8_t resolve_primitive_code_for_value(
         const std::string& trimmed_val,
         const std::string& primitive_type_name,
@@ -75,16 +85,13 @@ namespace {
             return ConstValueEncoder::primitive_type_to_code(resolved_type->name);
         }
         if (type_explicitly_given) {
-            return ConstValueEncoder::primitive_type_to_code(primitive_type_name);
+            uint8_t code = ConstValueEncoder::primitive_type_to_code(primitive_type_name);
+            if (code == 0x01 && to_lower_ascii(ConstSyntaxUtils::trim(primitive_type_name)) != "string") {
+                return infer_code_from_literal(trimmed_val);
+            }
+            return code;
         }
-
-        std::string lower_val = to_lower_ascii(trimmed_val);
-        double num = 0.0;
-        if (try_parse_double(trimmed_val, num)) return 0x02;
-        if (lower_val == "true" || lower_val == "false") return 0x03;
-        if (lower_val == "null") return 0x04;
-        if (lower_val == "undefined") return 0x05;
-        return 0x01;
+        return infer_code_from_literal(trimmed_val);
     }
 }
 

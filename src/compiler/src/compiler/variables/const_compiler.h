@@ -3,7 +3,9 @@
 #include <string>
 #include <vector>
 #include <unordered_set>
+#include <memory>
 #include "../bytecode_emitter.h"
+#include "type/type_info.h"
 
 class ConstCompiler {
     private:
@@ -14,7 +16,8 @@ class ConstCompiler {
             const std::string& raw_value,
             BytecodeEmitter& writer,
             bool force_primitive = false,
-            const std::string& primitive_type_name = "string"
+            const std::string& primitive_type_name = "string",
+            const std::shared_ptr<TypeInfo>& expected_type = nullptr
         );
     public:
         bool try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
