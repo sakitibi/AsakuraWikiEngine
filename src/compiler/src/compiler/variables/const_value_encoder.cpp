@@ -94,7 +94,7 @@ namespace {
         return infer_code_from_literal(trimmed_val);
     }
 
-bool has_single_outer_pair(const std::string& trimmed, char open_ch, char close_ch) {
+    bool has_single_outer_pair(const std::string& trimmed, char open_ch, char close_ch) {
         if (trimmed.size() < 2 || trimmed.front() != open_ch || trimmed.back() != close_ch) {
             return false;
         }

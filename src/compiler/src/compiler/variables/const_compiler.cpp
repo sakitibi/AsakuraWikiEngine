@@ -7,8 +7,6 @@
 #include <cctype>
 
 namespace {
-    constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
-
     bool is_basic_primitive_type_name(const std::string& type_name) {
         std::string lower;
         lower.reserve(type_name.size());
@@ -42,6 +40,45 @@ namespace {
             return "[" + raw_value + "]";
         }
         return raw_value;
+    }
+
+    void write_encoded_type(
+        BytecodeEmitter& writer,
+        const std::shared_ptr<TypeInfo>& type_info,
+        const std::string& fallback_name
+    ) {
+        if (!type_info) {
+            writer.write_byte(0x53);
+            writer.write_byte(ConstValueEncoder::primitive_type_to_code(fallback_name));
+            return;
+        }
+
+        switch (type_info->type) {
+            case Type::Object: {
+                writer.write_byte(0x52);
+                ConstValueEncoder::write_u16_le(
+                    writer, static_cast<uint16_t>(type_info->object_fields.size())
+                );
+                for (const auto& entry : type_info->object_fields) {
+                    writer.write_raw_string(entry.first);
+                    write_encoded_type(writer, entry.second, "string");
+                }
+                break;
+            }
+            case Type::Array: {
+                writer.write_byte(0x51);
+                ConstValueEncoder::write_u16_le(writer, 1);
+                write_encoded_type(writer, type_info->element_type, "string");
+                break;
+            }
+            case Type::Primitive:
+            default: {
+                writer.write_byte(0x53);
+                std::string tname = type_info->name.empty() ? fallback_name : type_info->name;
+                writer.write_byte(ConstValueEncoder::primitive_type_to_code(tname));
+                break;
+            }
+        }
     }
 }
 
@@ -87,12 +124,6 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     auto expected_type = TypeParser::parse_type(parsed.var_type_str);
     std::string value_for_validation = wrap_value_for_validation(parsed.raw_value, expected_type);
     bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
-    std::string trimmed_value = trim(value_for_validation);
-
-    if (expected_type && expected_type->type == Type::Object &&
-        (trimmed_value.size() < 2 || trimmed_value.front() != '{' || trimmed_value.back() != '}')) {
-        value_for_validation = "{" + value_for_validation + "}";
-    }
 
     std::string actual_type_str = parsed.var_type_str;
     if (!type_matched) {
@@ -114,11 +145,11 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
     writer.write_raw_string(parsed.var_name);
 
-    if (is_basic_primitive_type_name(actual_type_str)) {
+    if (type_matched && expected_type && expected_type->type == Type::Primitive &&
+        is_basic_primitive_type_name(actual_type_str)) {
         writer.write_byte(ConstValueEncoder::primitive_type_to_code(actual_type_str));
     } else {
-        writer.write_byte(TYPE_CODE_EXTENDED_NAME);
-        writer.write_raw_string(actual_type_str);
+        write_encoded_type(writer, type_matched ? expected_type : nullptr, actual_type_str);
     }
 
     ConstValueEncoder::write_u16_le(writer, static_cast<uint16_t>(value_writer.size()));

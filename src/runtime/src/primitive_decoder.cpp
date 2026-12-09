@@ -48,12 +48,12 @@ ConstValue PrimitiveDecoder::normalize_if_needed(
     const std::string& declared_type
 ) {
     (void)declared_type;
-    if (val.type == ValueType::Primitive) {
+    if (val.type == ValueType::Array || val.type == ValueType::Object) {
         return val;
     }
     ConstValue prim;
     prim.type = ValueType::Primitive;
-    prim.primitive_value = flatten_to_string(val);
+    prim.primitive_value = val.primitive_value;
     return prim;
 }
 
