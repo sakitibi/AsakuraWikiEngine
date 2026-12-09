@@ -21,6 +21,28 @@ namespace {
                lower == "null" ||
                lower == "undefined";
     }
+
+    std::string wrap_value_for_validation(
+        const std::string& raw_value,
+        const std::shared_ptr<TypeInfo>& expected_type
+    ) {
+        if (!expected_type) return raw_value;
+        std::string trimmed = ConstSyntaxUtils::trim(raw_value);
+
+        if (expected_type->type == Type::Object) {
+            if (trimmed.size() >= 2 && trimmed.front() == '{' && trimmed.back() == '}') {
+                return raw_value;
+            }
+            return "{" + raw_value + "}";
+        }
+        if (expected_type->type == Type::Array) {
+            if (trimmed.size() >= 2 && trimmed.front() == '[' && trimmed.back() == ']') {
+                return raw_value;
+            }
+            return "[" + raw_value + "]";
+        }
+        return raw_value;
+    }
 }
 
 std::string ConstCompiler::trim(const std::string& str) {
@@ -63,13 +85,14 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     index++;
 
     auto expected_type = TypeParser::parse_type(parsed.var_type_str);
-    std::string value_for_validation = parsed.raw_value;
+    std::string value_for_validation = wrap_value_for_validation(parsed.raw_value, expected_type);
+    bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
     std::string trimmed_value = trim(value_for_validation);
+
     if (expected_type && expected_type->type == Type::Object &&
         (trimmed_value.size() < 2 || trimmed_value.front() != '{' || trimmed_value.back() != '}')) {
         value_for_validation = "{" + value_for_validation + "}";
     }
-    bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
 
     std::string actual_type_str = parsed.var_type_str;
     if (!type_matched) {

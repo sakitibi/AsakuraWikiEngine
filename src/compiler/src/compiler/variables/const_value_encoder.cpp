@@ -94,12 +94,30 @@ namespace {
         return infer_code_from_literal(trimmed_val);
     }
 
+bool has_single_outer_pair(const std::string& trimmed, char open_ch, char close_ch) {
+        if (trimmed.size() < 2 || trimmed.front() != open_ch || trimmed.back() != close_ch) {
+            return false;
+        }
+        int depth = 0;
+        for (size_t i = 0; i < trimmed.size(); ++i) {
+            if (trimmed[i] == open_ch) depth++;
+            else if (trimmed[i] == close_ch) {
+                depth--;
+                if (depth == 0 && i + 1 < trimmed.size()) {
+                    return false;
+                }
+                if (depth < 0) return false;
+            }
+        }
+        return depth == 0;
+    }
+
     std::string extract_array_inner(
         const std::string& trimmed_val,
         const std::shared_ptr<TypeInfo>& resolved_type,
         bool& is_array
     ) {
-        if (trimmed_val.size() >= 2 && trimmed_val.front() == '[' && trimmed_val.back() == ']') {
+        if (has_single_outer_pair(trimmed_val, '[', ']')) {
             is_array = true;
             return trimmed_val.substr(1, trimmed_val.size() - 2);
         }
@@ -116,7 +134,7 @@ namespace {
         const std::shared_ptr<TypeInfo>& resolved_type,
         bool& is_object
     ) {
-        if (trimmed_val.size() >= 2 && trimmed_val.front() == '{' && trimmed_val.back() == '}') {
+        if (has_single_outer_pair(trimmed_val, '{', '}')) {
             is_object = true;
             return trimmed_val.substr(1, trimmed_val.size() - 2);
         }
