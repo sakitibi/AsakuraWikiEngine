@@ -14,15 +14,14 @@ std::string PathResolver::resolve_key_token(
     std::string trimmed = trim_ws(token);
     if (trimmed.empty()) return "";
 
-    std::string lookup_key = trimmed;
-    if (!lookup_key.empty() && lookup_key.front() == '$') {
-        lookup_key = trim_ws(lookup_key.substr(1));
+    std::string lookup_name = trimmed;
+    if (!lookup_name.empty() && lookup_name.front() == '$') {
+        lookup_name = trim_ws(lookup_name.substr(1));
     }
 
-    auto it = constants.find(lookup_key);
+    auto it = constants.find(lookup_name);
     if (it != constants.end() && it->second.type == ValueType::Primitive) {
-        std::string resolved = trim_ws(it->second.primitive_value);
-        return resolved.empty() ? it->second.primitive_value : resolved;
+        return trim_ws(it->second.primitive_value);
     }
     return trimmed;
 }
@@ -85,7 +84,7 @@ ConstValue PathResolver::resolve(
             std::string raw_key = path.substr(i, end - i);
             i = end;
 
-            std::string key = resolve_key_token(raw_key, constants);
+            std::string key = trim_ws(raw_key);
             if (key.empty()) return ConstValue{};
 
             if (current.type == ValueType::Object) {

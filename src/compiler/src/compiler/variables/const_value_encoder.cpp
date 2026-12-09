@@ -1,5 +1,6 @@
 #include "const_value_encoder.h"
 #include "const_syntax_utils.h"
+#include "type/type_parser.h"
 #include "../inline_parser.h"
 #include <cctype>
 #include <cstring>
@@ -31,10 +32,74 @@ namespace {
             writer.write_byte(inline_buf.data()[k]);
         }
     }
+
+    std::shared_ptr<TypeInfo> unwrap_matching_type(
+        const std::string& trimmed_val,
+        const std::shared_ptr<TypeInfo>& type_info
+    ) {
+        if (!type_info) return nullptr;
+        if (type_info->type != Type::Union) return type_info;
+
+        for (const auto& branch : type_info->union_types) {
+            if (!branch) continue;
+            if (branch->type == Type::Array &&
+                trimmed_val.size() >= 2 && trimmed_val.front() == '[' && trimmed_val.back() == ']') {
+                return branch;
+            }
+            if (branch->type == Type::Object &&
+                trimmed_val.size() >= 2 && trimmed_val.front() == '{' && trimmed_val.back() == '}') {
+                return branch;
+            }
+            if (branch->type == Type::Primitive) {
+                std::string lower = to_lower_ascii(branch->name);
+                double d = 0.0;
+                if (lower == "number" && try_parse_double(trimmed_val, d)) return branch;
+                if ((lower == "boolean" || lower == "bool") &&
+                    (to_lower_ascii(trimmed_val) == "true" || to_lower_ascii(trimmed_val) == "false")) {
+                    return branch;
+                }
+                if (lower == "null" && to_lower_ascii(trimmed_val) == "null") return branch;
+                if (lower == "undefined" && to_lower_ascii(trimmed_val) == "undefined") return branch;
+            }
+        }
+        return type_info->union_types.empty() ? nullptr : type_info->union_types.front();
+    }
+
+    uint8_t resolve_primitive_code_for_value(
+        const std::string& trimmed_val,
+        const std::string& primitive_type_name,
+        const std::shared_ptr<TypeInfo>& resolved_type,
+        bool type_explicitly_given
+    ) {
+        if (resolved_type && resolved_type->type == Type::Primitive && !resolved_type->name.empty()) {
+            return ConstValueEncoder::primitive_type_to_code(resolved_type->name);
+        }
+        if (type_explicitly_given) {
+            return ConstValueEncoder::primitive_type_to_code(primitive_type_name);
+        }
+
+        std::string lower_val = to_lower_ascii(trimmed_val);
+        double num = 0.0;
+        if (try_parse_double(trimmed_val, num)) return 0x02;
+        if (lower_val == "true" || lower_val == "false") return 0x03;
+        if (lower_val == "null") return 0x04;
+        if (lower_val == "undefined") return 0x05;
+        return 0x01;
+    }
 }
 
 uint8_t ConstValueEncoder::primitive_type_to_code(const std::string& type_name) {
-    std::string lower = to_lower_ascii(type_name);
+    std::string trimmed = ConstSyntaxUtils::trim(type_name);
+    if (trimmed.size() >= 2 && trimmed.front() == '[' && trimmed.back() == ']') {
+        std::string inner = ConstSyntaxUtils::trim(trimmed.substr(1, trimmed.size() - 2));
+        size_t colon = inner.find(':');
+        if (colon != std::string::npos) {
+            std::string key_type = ConstSyntaxUtils::trim(inner.substr(colon + 1));
+            return primitive_type_to_code(key_type);
+        }
+    }
+
+    std::string lower = to_lower_ascii(trimmed);
     if (lower == "number") return 0x02;
     if (lower == "boolean" || lower == "bool") return 0x03;
     if (lower == "null") return 0x04;
@@ -57,24 +122,41 @@ void ConstValueEncoder::encode_value(
     const std::string& raw_value,
     BytecodeEmitter& writer,
     bool force_primitive,
-    const std::string& primitive_type_name
+    const std::string& primitive_type_name,
+    const std::shared_ptr<TypeInfo>& expected_type
 ) {
-    uint8_t type_code = primitive_type_to_code(primitive_type_name);
     std::string trimmed_check = ConstSyntaxUtils::trim(raw_value);
+    std::shared_ptr<TypeInfo> resolved_type = unwrap_matching_type(trimmed_check, expected_type);
+
+    bool has_explicit_type = (resolved_type != nullptr);
+    uint8_t type_code = resolve_primitive_code_for_value(
+        trimmed_check, primitive_type_name, resolved_type, has_explicit_type
+    );
+
     if (raw_value.empty() && type_code != 0x04 && type_code != 0x05) return;
 
-    if (!force_primitive && trimmed_check.size() >= 2 &&
+    bool treat_as_primitive = force_primitive ||
+        (resolved_type && resolved_type->type == Type::Primitive);
+
+    if (!treat_as_primitive && trimmed_check.size() >= 2 &&
         trimmed_check.front() == '[' && trimmed_check.back() == ']') {
         writer.write_byte(0x51);
         std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
         auto elements = ConstSyntaxUtils::split_top_level_args(inner);
 
+        std::shared_ptr<TypeInfo> elem_type =
+            (resolved_type && resolved_type->type == Type::Array) ? resolved_type->element_type : nullptr;
+        std::string elem_type_name =
+            (elem_type && elem_type->type == Type::Primitive && !elem_type->name.empty())
+                ? elem_type->name
+                : "string";
+
         write_u16_le(writer, static_cast<uint16_t>(elements.size()));
         for (const auto& elem : elements) {
-            encode_value(elem, writer, false, "string");
+            encode_value(elem, writer, false, elem_type_name, elem_type);
         }
     }
-    else if (!force_primitive && trimmed_check.size() >= 2 &&
+    else if (!treat_as_primitive && trimmed_check.size() >= 2 &&
              trimmed_check.front() == '{' && trimmed_check.back() == '}') {
         writer.write_byte(0x52);
         std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
@@ -88,10 +170,25 @@ void ConstValueEncoder::encode_value(
             if (colon != std::string::npos) {
                 std::string key = ConstSyntaxUtils::trim(field.substr(0, colon));
                 std::string fval = field.substr(colon + 1);
-                if (key.empty() || fval.empty()) continue;
+                if (key.empty() || ConstSyntaxUtils::trim(fval).empty()) continue;
+
+                std::shared_ptr<TypeInfo> field_type = nullptr;
+                if (resolved_type && resolved_type->type == Type::Object) {
+                    auto it = resolved_type->object_fields.find(key);
+                    if (it != resolved_type->object_fields.end()) {
+                        field_type = it->second;
+                    } else if (resolved_type->index_value_type) {
+                        field_type = resolved_type->index_value_type;
+                    }
+                }
+
+                std::string field_type_name =
+                    (field_type && field_type->type == Type::Primitive && !field_type->name.empty())
+                        ? field_type->name
+                        : "string";
 
                 fields_buf.write_raw_string(key);
-                encode_value(fval, fields_buf, false, "string");
+                encode_value(fval, fields_buf, false, field_type_name, field_type);
                 valid_field_count++;
             }
         }

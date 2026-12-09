@@ -41,7 +41,8 @@ void ConstCompiler::parse_complex_value(
     bool force_primitive,
     const std::string& primitive_type_name
 ) {
-    ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name);
+    auto parsed_type = TypeParser::parse_type(primitive_type_name);
+    ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name, parsed_type);
 }
 
 bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer) {
