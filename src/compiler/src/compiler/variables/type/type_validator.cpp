@@ -129,7 +129,7 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
         }
         case Type::Union: {
             for (const auto& uType : expected_type->union_types) {
-                if (validate_value_against_type(raw_value, uType)) {
+                if (validate_value_against_type(val, uType)) {
                     return true;
                 }
             }

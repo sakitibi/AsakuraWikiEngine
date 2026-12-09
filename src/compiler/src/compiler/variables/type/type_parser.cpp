@@ -17,11 +17,17 @@ std::vector<std::string> TypeParser::split_elements(const std::string& input) {
     for (size_t i = 0; i < input.size(); ++i) {
         char c = input[i];
         if (c == '(') paren_depth++;
-        else if (c == ')') paren_depth--;
+        else if (c == ')') {
+            if (paren_depth > 0) paren_depth--;
+        }
         else if (c == '{') brace_depth++;
-        else if (c == '}') brace_depth--;
+        else if (c == '}') {
+            if (brace_depth > 0) brace_depth--;
+        }
         else if (c == '[') bracket_depth++;
-        else if (c == ']') bracket_depth--;
+        else if (c == ']') {
+            if (bracket_depth > 0) bracket_depth--;
+        }
         else if (c == ',' && paren_depth == 0 && brace_depth == 0 && bracket_depth == 0) {
             result.push_back(input.substr(start, i - start));
             start = i + 1;
@@ -38,7 +44,7 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type(const std::string& type_str) {
 }
 
 std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str, size_t& index) {
-    while (index < str.size() && (str[index] == ' ' || str[index] == '\t')) {
+    while (index < str.size() && (str[index] == ' ' || str[index] == '\t' || str[index] == '\n' || str[index] == '\r')) {
         index++;
     }
     if (index >= str.size()) return nullptr;
@@ -48,7 +54,7 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
     if (str[index] == '{') {
         type_info->type = Type::Object;
         index++;
-        
+
         while (index < str.size()) {
             while (index < str.size() && (str[index] == ' ' || str[index] == '\t' || str[index] == '\n' || str[index] == '\r')) index++;
             if (index < str.size() && str[index] == '}') {
@@ -62,9 +68,13 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
             while (index < str.size()) {
                 char c = str[index];
                 if (c == '[') bracket_depth++;
-                else if (c == ']') bracket_depth--;
+                else if (c == ']') {
+                    if (bracket_depth > 0) bracket_depth--;
+                }
                 else if (c == '{') brace_depth++;
-                else if (c == '}') brace_depth--;
+                else if (c == '}') {
+                    if (brace_depth > 0) brace_depth--;
+                }
 
                 if (bracket_depth == 0 && brace_depth == 0 && (c == ':' || c == '}')) {
                     break;
@@ -95,16 +105,16 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
                 }
             }
 
-            while (index < str.size() && (str[index] == ' ' || str[index] == '\t' || str[index] == ',')) index++;
+            while (index < str.size() && (str[index] == ' ' || str[index] == '\t' || str[index] == '\n' || str[index] == '\r' || str[index] == ',')) index++;
         }
-    } 
+    }
     else {
         size_t start = index;
         while (index < str.size() && str[index] != '[' && str[index] != '|' && str[index] != '}' && str[index] != ',') {
             index++;
         }
         std::string token = trim(str.substr(start, index - start));
-        
+
         type_info->type = Type::Primitive;
         type_info->name = token;
     }
@@ -120,7 +130,7 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
     while (index < str.size() && str[index] == '|') {
         index++;
         auto next_type = parse_type_internal(str, index);
-        
+
         if (type_info->type != Type::Union) {
             auto union_type = std::make_shared<TypeInfo>();
             union_type->type = Type::Union;

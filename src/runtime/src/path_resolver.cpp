@@ -1,17 +1,28 @@
 #include "path_resolver.h"
 
+std::string PathResolver::trim_ws(const std::string& s) {
+    size_t first = s.find_first_not_of(" \t\n\r");
+    if (first == std::string::npos) return "";
+    size_t last = s.find_last_not_of(" \t\n\r");
+    return s.substr(first, (last - first + 1));
+}
+
 std::string PathResolver::resolve_key_token(
     const std::string& token,
     const std::map<std::string, ConstValue>& constants
 ) {
-    size_t first = token.find_first_not_of(" \t\n\r");
-    if (first == std::string::npos) return "";
-    size_t last = token.find_last_not_of(" \t\n\r");
-    std::string trimmed = token.substr(first, (last - first + 1));
+    std::string trimmed = trim_ws(token);
+    if (trimmed.empty()) return "";
 
-    auto it = constants.find(trimmed);
+    std::string lookup_key = trimmed;
+    if (!lookup_key.empty() && lookup_key.front() == '$') {
+        lookup_key = trim_ws(lookup_key.substr(1));
+    }
+
+    auto it = constants.find(lookup_key);
     if (it != constants.end() && it->second.type == ValueType::Primitive) {
-        return it->second.primitive_value;
+        std::string resolved = trim_ws(it->second.primitive_value);
+        return resolved.empty() ? it->second.primitive_value : resolved;
     }
     return trimmed;
 }
@@ -25,7 +36,7 @@ ConstValue PathResolver::resolve(
     size_t i = 0;
 
     while (i < path.size()) {
-        while (i < path.size() && (path[i] == ' ' || path[i] == '.')) i++;
+        while (i < path.size() && (path[i] == ' ' || path[i] == '\t' || path[i] == '.')) i++;
         if (i >= path.size()) break;
 
         if (path[i] == '[') {
@@ -36,6 +47,7 @@ ConstValue PathResolver::resolve(
             i = close_idx + 1;
 
             std::string resolved_idx = resolve_key_token(raw_idx, constants);
+            if (resolved_idx.empty()) return ConstValue{};
 
             if (current.type == ValueType::Array) {
                 try {
@@ -74,6 +86,7 @@ ConstValue PathResolver::resolve(
             i = end;
 
             std::string key = resolve_key_token(raw_key, constants);
+            if (key.empty()) return ConstValue{};
 
             if (current.type == ValueType::Object) {
                 auto it = current.object_fields.find(key);
