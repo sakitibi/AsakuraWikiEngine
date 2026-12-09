@@ -7,6 +7,8 @@
 #include <sstream>
 
 namespace {
+    constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
+
     std::string type_code_to_string(uint8_t code) {
         switch (code) {
             case 0x02: return "number";
@@ -81,7 +83,14 @@ std::string WikiVM::render_node(
 
             uint8_t type_code = 0x01;
             if (!VmStreamReader::read_u8(data, size, offset, type_code)) break;
-            std::string varType = type_code_to_string(type_code);
+
+            std::string varType;
+            if (type_code == TYPE_CODE_EXTENDED_NAME) {
+                std::string extType = VmStreamReader::read_string(data, size, offset);
+                varType = extType.empty() ? "string" : extType;
+            } else {
+                varType = type_code_to_string(type_code);
+            }
 
             uint16_t val_size = 0;
             if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
