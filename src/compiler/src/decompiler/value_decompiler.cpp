@@ -7,6 +7,7 @@
 
 namespace {
     constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
+    constexpr uint8_t TYPE_TAG_INDEX_SIG = 0x54;
 
     std::string primitive_code_to_name(uint8_t code) {
         switch (code) {
@@ -25,6 +26,20 @@ namespace {
         size_t& offset,
         uint8_t first_code
     ) {
+        if (first_code == TYPE_TAG_INDEX_SIG) {
+            std::string key_type = "string";
+            std::string val_type = "string";
+            uint8_t k_code = 0x01;
+            if (BytecodeReader::read_u8(data, size, offset, k_code)) {
+                key_type = decode_encoded_type(data, size, offset, k_code);
+            }
+            uint8_t v_code = 0x01;
+            if (BytecodeReader::read_u8(data, size, offset, v_code)) {
+                val_type = decode_encoded_type(data, size, offset, v_code);
+            }
+            return "{[key: " + key_type + "]: " + val_type + "}";
+        }
+
         if (first_code == 0x51) {
             uint16_t count = 0;
             if (!BytecodeReader::read_u16_le(data, size, offset, count)) {

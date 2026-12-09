@@ -7,6 +7,8 @@
 #include <cctype>
 
 namespace {
+    constexpr uint8_t TYPE_TAG_INDEX_SIG = 0x54;
+
     bool is_basic_primitive_type_name(const std::string& type_name) {
         std::string lower;
         lower.reserve(type_name.size());
@@ -55,13 +57,28 @@ namespace {
 
         switch (type_info->type) {
             case Type::Object: {
+                bool has_index_sig = (type_info->index_value_type != nullptr);
+
+                if (type_info->object_fields.empty() && has_index_sig) {
+                    writer.write_byte(TYPE_TAG_INDEX_SIG);
+                    write_encoded_type(writer, type_info->index_key_type, "string");
+                    write_encoded_type(writer, type_info->index_value_type, "string");
+                    break;
+                }
+
                 writer.write_byte(0x52);
-                ConstValueEncoder::write_u16_le(
-                    writer, static_cast<uint16_t>(type_info->object_fields.size())
-                );
+                uint16_t field_count = static_cast<uint16_t>(type_info->object_fields.size());
+                ConstValueEncoder::write_u16_le(writer, field_count);
+
                 for (const auto& entry : type_info->object_fields) {
                     writer.write_raw_string(entry.first);
                     write_encoded_type(writer, entry.second, "string");
+                }
+
+                if (has_index_sig) {
+                    writer.write_byte(TYPE_TAG_INDEX_SIG);
+                    write_encoded_type(writer, type_info->index_key_type, "string");
+                    write_encoded_type(writer, type_info->index_value_type, "string");
                 }
                 break;
             }
