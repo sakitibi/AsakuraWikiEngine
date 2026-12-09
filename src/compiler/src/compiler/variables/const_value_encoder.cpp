@@ -93,6 +93,40 @@ namespace {
         }
         return infer_code_from_literal(trimmed_val);
     }
+
+    std::string extract_array_inner(
+        const std::string& trimmed_val,
+        const std::shared_ptr<TypeInfo>& resolved_type,
+        bool& is_array
+    ) {
+        if (trimmed_val.size() >= 2 && trimmed_val.front() == '[' && trimmed_val.back() == ']') {
+            is_array = true;
+            return trimmed_val.substr(1, trimmed_val.size() - 2);
+        }
+        if (resolved_type && resolved_type->type == Type::Array) {
+            is_array = true;
+            return trimmed_val;
+        }
+        is_array = false;
+        return "";
+    }
+
+    std::string extract_object_inner(
+        const std::string& trimmed_val,
+        const std::shared_ptr<TypeInfo>& resolved_type,
+        bool& is_object
+    ) {
+        if (trimmed_val.size() >= 2 && trimmed_val.front() == '{' && trimmed_val.back() == '}') {
+            is_object = true;
+            return trimmed_val.substr(1, trimmed_val.size() - 2);
+        }
+        if (resolved_type && resolved_type->type == Type::Object) {
+            is_object = true;
+            return trimmed_val;
+        }
+        is_object = false;
+        return "";
+    }
 }
 
 uint8_t ConstValueEncoder::primitive_type_to_code(const std::string& type_name) {
@@ -142,14 +176,17 @@ void ConstValueEncoder::encode_value(
 
     if (raw_value.empty() && type_code != 0x04 && type_code != 0x05) return;
 
-    bool treat_as_primitive = force_primitive ||
-        (resolved_type && resolved_type->type == Type::Primitive);
+    bool is_array_lit = false;
+    bool is_object_lit = false;
+    std::string array_inner = extract_array_inner(trimmed_check, resolved_type, is_array_lit);
+    std::string object_inner = extract_object_inner(trimmed_check, resolved_type, is_object_lit);
 
-    if (!treat_as_primitive && trimmed_check.size() >= 2 &&
-        trimmed_check.front() == '[' && trimmed_check.back() == ']') {
+    bool treat_as_primitive = force_primitive ||
+        (!is_array_lit && !is_object_lit && resolved_type && resolved_type->type == Type::Primitive);
+
+    if (!treat_as_primitive && is_array_lit) {
         writer.write_byte(0x51);
-        std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
-        auto elements = ConstSyntaxUtils::split_top_level_args(inner);
+        auto elements = ConstSyntaxUtils::split_top_level_args(array_inner);
 
         std::shared_ptr<TypeInfo> elem_type =
             (resolved_type && resolved_type->type == Type::Array) ? resolved_type->element_type : nullptr;
@@ -163,11 +200,9 @@ void ConstValueEncoder::encode_value(
             encode_value(elem, writer, false, elem_type_name, elem_type);
         }
     }
-    else if (!treat_as_primitive && trimmed_check.size() >= 2 &&
-             trimmed_check.front() == '{' && trimmed_check.back() == '}') {
+    else if (!treat_as_primitive && is_object_lit) {
         writer.write_byte(0x52);
-        std::string inner = trimmed_check.substr(1, trimmed_check.size() - 2);
-        auto fields = ConstSyntaxUtils::split_top_level_args(inner);
+        auto fields = ConstSyntaxUtils::split_top_level_args(object_inner);
 
         BytecodeEmitter fields_buf;
         uint16_t valid_field_count = 0;

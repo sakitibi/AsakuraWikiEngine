@@ -63,7 +63,13 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     index++;
 
     auto expected_type = TypeParser::parse_type(parsed.var_type_str);
-    bool type_matched = TypeValidator::validate_value_against_type(parsed.raw_value, expected_type);
+    std::string value_for_validation = parsed.raw_value;
+    std::string trimmed_value = trim(value_for_validation);
+    if (expected_type && expected_type->type == Type::Object &&
+        (trimmed_value.size() < 2 || trimmed_value.front() != '{' || trimmed_value.back() != '}')) {
+        value_for_validation = "{" + value_for_validation + "}";
+    }
+    bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
 
     std::string actual_type_str = parsed.var_type_str;
     if (!type_matched) {
