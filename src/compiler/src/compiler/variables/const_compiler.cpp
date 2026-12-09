@@ -1,0 +1,71 @@
+#include "const_compiler.h"
+#include "const_syntax_utils.h"
+#include "const_value_encoder.h"
+#include "type/type_parser.h"
+#include "type/type_validator.h"
+#include "../../../../shared_include/opcode.h"
+
+std::string ConstCompiler::trim(const std::string& str) {
+    return ConstSyntaxUtils::trim(str);
+}
+
+std::vector<std::string> ConstCompiler::split_top_level_args(const std::string& input) {
+    return ConstSyntaxUtils::split_top_level_args(input);
+}
+
+bool ConstCompiler::is_array_or_object_literal(const std::string& val) {
+    return ConstSyntaxUtils::is_array_or_object_literal(val);
+}
+
+void ConstCompiler::parse_complex_value(
+    const std::string& raw_value,
+    BytecodeEmitter& writer,
+    bool force_primitive,
+    const std::string& primitive_type_name
+) {
+    ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name);
+}
+
+bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer) {
+    ParsedConstStatement parsed;
+    if (!ConstSyntaxUtils::parse_const_statement(lines[index], parsed)) {
+        return false;
+    }
+
+    if (declared_constants.find(parsed.var_name) != declared_constants.end()) {
+        index++;
+        return true;
+    }
+
+    declared_constants.insert(parsed.var_name);
+    index++;
+
+    auto expected_type = TypeParser::parse_type(parsed.var_type_str);
+    bool type_matched = TypeValidator::validate_value_against_type(parsed.raw_value, expected_type);
+
+    std::string actual_type_str = parsed.var_type_str;
+    if (!type_matched) {
+        actual_type_str = "string";
+    }
+
+    bool is_primitive_decl =
+        (!expected_type || expected_type->type == Type::Primitive || !type_matched);
+    std::string primitive_type_name =
+        (expected_type && expected_type->type == Type::Primitive && type_matched && !expected_type->name.empty())
+            ? expected_type->name
+            : actual_type_str;
+
+    BytecodeEmitter value_writer;
+    parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name);
+
+    writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
+    writer.write_raw_string(parsed.var_name);
+    writer.write_raw_string(actual_type_str);
+
+    ConstValueEncoder::write_u16_le(writer, static_cast<uint16_t>(value_writer.size()));
+    for (size_t k = 0; k < value_writer.size(); ++k) {
+        writer.write_byte(value_writer.data()[k]);
+    }
+
+    return true;
+}

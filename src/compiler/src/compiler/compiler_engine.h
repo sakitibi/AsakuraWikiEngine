@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include "bytecode_emitter.h"
-#include "const_compiler.h"
+#include "variables/const_compiler.h"
 
 enum class AlignType { Left, Center, Right };
 

@@ -3,9 +3,7 @@
 #include <string>
 #include <vector>
 #include <unordered_set>
-#include <memory>
-#include "bytecode_emitter.h"
-#include "type_info.h"
+#include "../bytecode_emitter.h"
 
 class ConstCompiler {
     private:

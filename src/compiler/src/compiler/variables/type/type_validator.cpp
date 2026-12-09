@@ -1,14 +1,38 @@
 #include "type_validator.h"
 #include "type_parser.h"
 #include <map>
+#include <cstdlib>
+#include <cmath>
+#include <cctype>
+
+namespace {
+    std::string to_lower_ascii(const std::string& s) {
+        std::string out = s;
+        for (char& c : out) {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return out;
+    }
+
+    bool is_valid_number_literal(const std::string& s) {
+        if (s.empty()) return false;
+        char* end_ptr = nullptr;
+        double val = std::strtod(s.c_str(), &end_ptr);
+        if (end_ptr == s.c_str() || *end_ptr != '\0') return false;
+        return std::isfinite(val);
+    }
+}
 
 bool TypeValidator::validate_key_against_type(const std::string& key, std::shared_ptr<TypeInfo> key_type) {
     if (!key_type || key_type->type != Type::Primitive) return false;
-    const std::string& tName = key_type->name;
+    const std::string& tName = to_lower_ascii(key_type->name);
     if (tName == "string") {
         return true;
-    } else if (tName == "boolean") {
-        return (key == "true" || key == "false");
+    } else if (tName == "boolean" || tName == "bool") {
+        std::string lower_key = to_lower_ascii(key);
+        return (lower_key == "true" || lower_key == "false");
+    } else if (tName == "number") {
+        return is_valid_number_literal(key);
     } else {
         try {
             size_t idx = 0;
@@ -26,15 +50,18 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
 
     switch (expected_type->type) {
         case Type::Primitive: {
-            std::string tName = expected_type->name;
+            std::string tName = to_lower_ascii(expected_type->name);
             if (tName == "string") {
                 return true;
-            } else if (tName == "boolean") {
-                return (val == "true" || val == "false");
+            } else if (tName == "boolean" || tName == "bool") {
+                std::string lower_val = to_lower_ascii(val);
+                return (lower_val == "true" || lower_val == "false");
             } else if (tName == "null") {
-                return (val == "null");
+                return (to_lower_ascii(val) == "null");
             } else if (tName == "undefined") {
-                return (val == "undefined");
+                return (to_lower_ascii(val) == "undefined");
+            } else if (tName == "number") {
+                return is_valid_number_literal(val);
             } else {
                 try {
                     size_t idx = 0;

@@ -9,9 +9,11 @@ add_executable(wikic
     src/compiler/compiler_engine.cpp
     src/compiler/bytecode_emitter.cpp
     src/compiler/inline_parser.cpp
-    src/compiler/const_compiler.cpp
-    src/compiler/type_parser.cpp
-    src/compiler/type_validator.cpp
+    src/compiler/variables/const_compiler.cpp
+    src/compiler/variables/const_syntax_utils.cpp
+    src/compiler/variables/const_value_encoder.cpp
+    src/compiler/variables/type/type_parser.cpp
+    src/compiler/variables/type/type_validator.cpp
 
     src/decompiler/decompiler_engine.cpp
     src/decompiler/inline_decompiler.cpp
