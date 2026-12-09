@@ -81,12 +81,16 @@ ConstValue PrimitiveDecoder::decode(
             double d = 0.0;
             std::memcpy(&d, &bits, sizeof(d));
             val.primitive_value = format_number(d);
+        } else {
+            offset = (end_offset < size) ? end_offset : size;
         }
     }
     else if (type_code == 0x03) {
         if (offset + 1 <= size && offset + 1 <= end_offset) {
             uint8_t b = data[offset++];
             val.primitive_value = (b != 0) ? "true" : "false";
+        } else {
+            offset = (end_offset < size) ? end_offset : size;
         }
     }
     else if (type_code == 0x04 || type_code == 0x05) {
@@ -102,10 +106,19 @@ ConstValue PrimitiveDecoder::decode(
 
             std::ostringstream prim_ss;
             while (offset < inline_end) {
-                prim_ss << render_node(design_color, data, size, offset, constants);
+                size_t before = offset;
+                if (render_node) {
+                    prim_ss << render_node(design_color, data, size, offset, constants);
+                }
+                if (offset <= before) {
+                    offset = inline_end;
+                    break;
+                }
             }
             offset = inline_end;
             val.primitive_value = prim_ss.str();
+        } else {
+            offset = (end_offset < size) ? end_offset : size;
         }
     }
 

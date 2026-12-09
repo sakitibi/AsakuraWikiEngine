@@ -41,9 +41,11 @@ ConstValue ValueEvaluator::evaluate_complex_value(
         offset += 2;
 
         for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+            size_t before = offset;
             val.array_elements.push_back(
                 evaluate_complex_value(design_color, data, size, offset, end_offset, constants, render_node)
             );
+            if (offset <= before) break;
         }
     }
     else if (marker == 0x52) {
@@ -53,11 +55,13 @@ ConstValue ValueEvaluator::evaluate_complex_value(
         offset += 2;
 
         for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+            size_t before = offset;
             std::string key = read_string(data, size, offset);
             ConstValue fieldVal = evaluate_complex_value(
                 design_color, data, size, offset, end_offset, constants, render_node
             );
             val.object_fields[key] = fieldVal;
+            if (offset <= before) break;
         }
     }
     else if (marker == 0x53) {

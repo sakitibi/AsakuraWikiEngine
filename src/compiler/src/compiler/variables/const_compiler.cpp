@@ -58,9 +58,11 @@ bool ConstCompiler::try_parse_const(const std::vector<std::string>& lines, int& 
     BytecodeEmitter value_writer;
     parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name);
 
+    uint8_t header_type_code = ConstValueEncoder::primitive_type_to_code(actual_type_str);
+
     writer.write_byte(static_cast<uint8_t>(OpCode::ConstDecl));
     writer.write_raw_string(parsed.var_name);
-    writer.write_raw_string(actual_type_str);
+    writer.write_byte(header_type_code);
 
     ConstValueEncoder::write_u16_le(writer, static_cast<uint16_t>(value_writer.size()));
     for (size_t k = 0; k < value_writer.size(); ++k) {

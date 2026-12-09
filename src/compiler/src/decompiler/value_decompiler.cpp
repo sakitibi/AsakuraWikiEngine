@@ -6,6 +6,17 @@
 #include <cmath>
 
 namespace {
+    std::string type_code_to_name(uint8_t code) {
+        switch (code) {
+            case 0x02: return "number";
+            case 0x03: return "boolean";
+            case 0x04: return "null";
+            case 0x05: return "undefined";
+            case 0x01:
+            default:   return "string";
+        }
+    }
+
     std::string format_decompiled_number(double d) {
         if (std::isfinite(d) && std::floor(d) == d && std::fabs(d) < 1e15) {
             std::ostringstream oss;
@@ -40,12 +51,16 @@ namespace {
                 double d = 0.0;
                 std::memcpy(&d, &bits, sizeof(d));
                 output += format_decompiled_number(d);
+            } else {
+                offset = (end_offset < size) ? end_offset : size;
             }
         }
         else if (kind_code == 0x03) {
             uint8_t b = 0;
             if (offset < end_offset && BytecodeReader::read_u8(data, size, offset, b)) {
                 output += (b != 0) ? "true" : "false";
+            } else {
+                offset = (end_offset < size) ? end_offset : size;
             }
         }
         else if (kind_code == 0x04) {
@@ -65,7 +80,10 @@ namespace {
             while (offset < inline_end) {
                 size_t before = offset;
                 InlineDecompiler::parse_inline_bytecode(data, size, offset, output, inline_end);
-                if (offset <= before) break;
+                if (offset <= before) {
+                    offset = inline_end;
+                    break;
+                }
             }
             offset = inline_end;
         }
@@ -91,7 +109,9 @@ void ValueDecompiler::decompile_complex_value(
 
         output += "[";
         for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+            size_t before = offset;
             decompile_complex_value(data, size, offset, output, end_offset);
+            if (offset <= before) break;
             if (i + 1 < count) output += ", ";
         }
         output += "]";
@@ -103,9 +123,11 @@ void ValueDecompiler::decompile_complex_value(
 
         output += "{";
         for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+            size_t before = offset;
             std::string key = BytecodeReader::read_length_and_string(data, size, offset);
             output += key + ": ";
             decompile_complex_value(data, size, offset, output, end_offset);
+            if (offset <= before) break;
             if (i + 1 < count) output += ", ";
         }
         output += "}";
@@ -125,7 +147,10 @@ void ValueDecompiler::decompile_const_decl(
     std::string& output
 ) {
     std::string var_name = BytecodeReader::read_length_and_string(data, size, offset);
-    std::string var_type = BytecodeReader::read_length_and_string(data, size, offset);
+
+    uint8_t type_code = 0x01;
+    if (!BytecodeReader::read_u8(data, size, offset, type_code)) return;
+    std::string var_type = type_code_to_name(type_code);
 
     uint16_t val_size = 0;
     if (!BytecodeReader::read_u16_le(data, size, offset, val_size)) return;
