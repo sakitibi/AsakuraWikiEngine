@@ -6,7 +6,9 @@
 #include <cmath>
 
 namespace {
-    std::string type_code_to_name(uint8_t code) {
+    constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
+
+    std::string primitive_code_to_name(uint8_t code) {
         switch (code) {
             case 0x02: return "number";
             case 0x03: return "boolean";
@@ -15,6 +17,20 @@ namespace {
             case 0x01:
             default:   return "string";
         }
+    }
+
+    std::string read_const_decl_type(const uint8_t* data, size_t size, size_t& offset) {
+        uint8_t type_code = 0x01;
+        if (!BytecodeReader::read_u8(data, size, offset, type_code)) {
+            return "string";
+        }
+
+        if (type_code == TYPE_CODE_EXTENDED_NAME) {
+            std::string ext_type = BytecodeReader::read_length_and_string(data, size, offset);
+            return ext_type.empty() ? "string" : ext_type;
+        }
+
+        return primitive_code_to_name(type_code);
     }
 
     std::string format_decompiled_number(double d) {
@@ -147,10 +163,7 @@ void ValueDecompiler::decompile_const_decl(
     std::string& output
 ) {
     std::string var_name = BytecodeReader::read_length_and_string(data, size, offset);
-
-    uint8_t type_code = 0x01;
-    if (!BytecodeReader::read_u8(data, size, offset, type_code)) return;
-    std::string var_type = type_code_to_name(type_code);
+    std::string var_type = read_const_decl_type(data, size, offset);
 
     uint16_t val_size = 0;
     if (!BytecodeReader::read_u16_le(data, size, offset, val_size)) return;
