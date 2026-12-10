@@ -70,9 +70,32 @@ namespace {
                 uint16_t field_count = static_cast<uint16_t>(type_info->object_fields.size());
                 ConstValueEncoder::write_u16_le(writer, field_count);
 
-                for (const auto& entry : type_info->object_fields) {
-                    writer.write_raw_string(entry.first);
-                    write_encoded_type(writer, entry.second, "string");
+                if (!type_info->object_field_order.empty()) {
+                    for (const auto& field_name : type_info->object_field_order) {
+                        auto it = type_info->object_fields.find(field_name);
+                        if (it != type_info->object_fields.end()) {
+                            writer.write_raw_string(it->first);
+                            write_encoded_type(writer, it->second, "string");
+                        }
+                    }
+                    for (const auto& entry : type_info->object_fields) {
+                        bool already_written = false;
+                        for (const auto& ordered_name : type_info->object_field_order) {
+                            if (ordered_name == entry.first) {
+                                already_written = true;
+                                break;
+                            }
+                        }
+                        if (!already_written) {
+                            writer.write_raw_string(entry.first);
+                            write_encoded_type(writer, entry.second, "string");
+                        }
+                    }
+                } else {
+                    for (const auto& entry : type_info->object_fields) {
+                        writer.write_raw_string(entry.first);
+                        write_encoded_type(writer, entry.second, "string");
+                    }
                 }
 
                 if (has_index_sig) {

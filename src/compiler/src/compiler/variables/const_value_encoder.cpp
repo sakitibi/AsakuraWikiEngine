@@ -149,12 +149,15 @@ namespace {
 
 uint8_t ConstValueEncoder::primitive_type_to_code(const std::string& type_name) {
     std::string trimmed = ConstSyntaxUtils::trim(type_name);
+    if (trimmed.size() >= 2 && trimmed.front() == '{' && trimmed.back() == '}') {
+        trimmed = ConstSyntaxUtils::trim(trimmed.substr(1, trimmed.size() - 2));
+    }
     if (trimmed.size() >= 2 && trimmed.front() == '[' && trimmed.back() == ']') {
         std::string inner = ConstSyntaxUtils::trim(trimmed.substr(1, trimmed.size() - 2));
         size_t colon = inner.find(':');
         if (colon != std::string::npos) {
-            std::string key_type = ConstSyntaxUtils::trim(inner.substr(colon + 1));
-            return primitive_type_to_code(key_type);
+            std::string val_type = ConstSyntaxUtils::trim(inner.substr(colon + 1));
+            return primitive_type_to_code(val_type);
         }
     }
 

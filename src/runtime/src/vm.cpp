@@ -26,7 +26,16 @@ namespace {
         size_t& offset,
         uint8_t first_code
     ) {
-        if (first_code == 0x51) {
+        if (first_code == 0x54) {
+            uint8_t key_code = 0;
+            if (VmStreamReader::read_u8(data, size, offset, key_code)) {
+                skip_encoded_type_if_present(data, size, offset, key_code);
+            }
+            uint8_t val_code = 0;
+            if (VmStreamReader::read_u8(data, size, offset, val_code)) {
+                skip_encoded_type_if_present(data, size, offset, val_code);
+            }
+        } else if (first_code == 0x51) {
             uint16_t count = 0;
             if (!VmStreamReader::read_u16_le(data, size, offset, count)) return;
             for (uint16_t i = 0; i < count && offset < size; ++i) {
@@ -117,7 +126,10 @@ std::string WikiVM::render_node(
             if (type_code == TYPE_CODE_EXTENDED_NAME) {
                 std::string extType = VmStreamReader::read_string(data, size, offset);
                 varType = extType.empty() ? "string" : extType;
-            } else if (type_code == 0x51 || type_code == 0x52 || type_code == 0x53) {
+            } else if (
+                type_code == 0x51 || type_code == 0x52 ||
+                type_code == 0x53 || type_code == 0x54
+            ) {
                 skip_encoded_type_if_present(data, size, offset, type_code);
                 varType = "complex";
             } else {
