@@ -100,6 +100,19 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
                 field_map[key] = fval;
             }
 
+            if (!expected_type->object_field_order.empty()) {
+                for (const auto& k : expected_type->object_field_order) {
+                    auto f_it = expected_type->object_fields.find(k);
+                    if (f_it == expected_type->object_fields.end()) continue;
+                    if (field_map.find(k) == field_map.end()) {
+                        return false;
+                    }
+                    if (!validate_value_against_type(field_map[k], f_it->second)) {
+                        return false;
+                    }
+                }
+            }
+
             for (const auto& pair : expected_type->object_fields) {
                 const std::string& k = pair.first;
                 auto fType = pair.second;

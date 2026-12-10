@@ -102,6 +102,16 @@ std::shared_ptr<TypeInfo> TypeParser::parse_type_internal(const std::string& str
                     }
                 } else if (!key_token.empty()) {
                     type_info->object_fields[key_token] = field_type;
+                    bool already_recorded = false;
+                    for (const auto& existing : type_info->object_field_order) {
+                        if (existing == key_token) {
+                            already_recorded = true;
+                            break;
+                        }
+                    }
+                    if (!already_recorded) {
+                        type_info->object_field_order.push_back(key_token);
+                    }
                 }
             }
 
