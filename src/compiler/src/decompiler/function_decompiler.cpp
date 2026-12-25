@@ -21,6 +21,24 @@ namespace {
         size_t size,
         size_t& offset,
         size_t end_offset
+    );
+
+    std::string read_index_signature_body(
+        const uint8_t* data,
+        size_t size,
+        size_t& offset,
+        size_t end_offset
+    ) {
+        std::string key_t = read_encoded_type_string(data, size, offset, end_offset);
+        std::string val_t = read_encoded_type_string(data, size, offset, end_offset);
+        return "[key: " + key_t + "]: " + val_t;
+    }
+
+    std::string read_encoded_type_string(
+        const uint8_t* data,
+        size_t size,
+        size_t& offset,
+        size_t end_offset
     ) {
         if (end_offset == 0 || end_offset > size) end_offset = size;
         uint8_t tag = 0;
@@ -50,9 +68,7 @@ namespace {
         }
 
         if (tag == 0x54) {
-            std::string key_t = read_encoded_type_string(data, size, offset, end_offset);
-            std::string val_t = read_encoded_type_string(data, size, offset, end_offset);
-            return "{[key: " + key_t + "]: " + val_t + "}";
+            return "{" + read_index_signature_body(data, size, offset, end_offset) + "}";
         }
 
         if (tag == 0x52) {
@@ -70,13 +86,10 @@ namespace {
 
             std::string index_part;
             if (offset < end_offset && data[offset] == 0x54) {
-                size_t saved = offset;
                 uint8_t idx_tag = 0;
-                BytecodeReader::read_u8(data, end_offset, offset, idx_tag);
-                std::string key_t = read_encoded_type_string(data, size, offset, end_offset);
-                std::string val_t = read_encoded_type_string(data, size, offset, end_offset);
-                (void)saved;
-                index_part = "[key: " + key_t + "]: " + val_t;
+                if (BytecodeReader::read_u8(data, end_offset, offset, idx_tag)) {
+                    index_part = read_index_signature_body(data, size, offset, end_offset);
+                }
             }
 
             std::string result = "{";
@@ -106,7 +119,7 @@ void FunctionDecompiler::decompile_function_decl(
     if (end_offset == 0 || end_offset > size) end_offset = size;
 
     std::string func_name = BytecodeReader::read_length_and_string(data, end_offset, offset);
-    if (func_name.empty() && offset > end_offset) {
+    if (offset > end_offset) {
         offset = end_offset;
         return;
     }
@@ -125,6 +138,8 @@ void FunctionDecompiler::decompile_function_decl(
         params.push_back(pname + ": " + ptype);
     }
 
+    std::string return_type = read_encoded_type_string(data, size, offset, end_offset);
+
     if (!BytecodeReader::can_read(data, end_offset, offset, 4)) {
         offset = end_offset;
         return;
@@ -141,7 +156,7 @@ void FunctionDecompiler::decompile_function_decl(
         ? (offset + body_size)
         : end_offset;
 
-    output += "#function(" + func_name;
+    output += "#function(" + func_name + ", " + return_type;
     for (const auto& p : params) {
         output += ", " + p;
     }

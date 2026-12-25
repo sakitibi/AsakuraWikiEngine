@@ -115,6 +115,8 @@ bool FunctionCompiler::try_parse_function_header(
 
     header_writer.write_byte(static_cast<uint8_t>(OpCode::FunctionDecl));
     header_writer.write_raw_string(out_header.func_name);
+    EncodedTypeWriter::write_encoded_type(header_writer, ret_type, out_header.return_type_str);
+
     ConstValueEncoder::write_u16_le(header_writer, static_cast<uint16_t>(parsed_params.size()));
     for (size_t i = 0; i < parsed_params.size(); ++i) {
         header_writer.write_raw_string(parsed_params[i].first);
