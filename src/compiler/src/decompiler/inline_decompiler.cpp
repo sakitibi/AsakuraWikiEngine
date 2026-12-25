@@ -1,4 +1,5 @@
 #include "inline_decompiler.h"
+#include "function_decompiler.h"
 #include "../../../shared_include/opcode.h"
 
 std::string InlineDecompiler::read_length_and_string(
@@ -104,6 +105,10 @@ void InlineDecompiler::parse_inline_bytecode(
                 output += ");";
                 break;
             }
+
+            case OpCode::FunctionCall:
+                FunctionDecompiler::decompile_function_call(data, size, offset, output);
+                break;
 
             default:
                 if (offset > before) {

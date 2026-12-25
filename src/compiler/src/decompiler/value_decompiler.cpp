@@ -1,7 +1,9 @@
 #include "value_decompiler.h"
 #include "encoded_type_decoder.h"
 #include "primitive_value_decompiler.h"
+#include "function_decompiler.h"
 #include "bytecode_reader.h"
+#include "../../../shared_include/opcode.h"
 
 void ValueDecompiler::decompile_complex_value(
     const uint8_t* data,
@@ -47,6 +49,9 @@ void ValueDecompiler::decompile_complex_value(
     }
     else if (marker == 0x53) {
         PrimitiveValueDecompiler::decompile_0x53(data, size, offset, output, end_offset);
+    }
+    else if (marker == static_cast<uint8_t>(OpCode::FunctionCall)) {
+        FunctionDecompiler::decompile_function_call(data, size, offset, output);
     }
     else {
         offset--;

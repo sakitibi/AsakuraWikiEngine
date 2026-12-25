@@ -2,6 +2,7 @@
 #include "bytecode_reader.h"
 #include "value_decompiler.h"
 #include "inline_decompiler.h"
+#include "function_decompiler.h"
 
 std::string WikiDecompilerEngine::decompile_from_bytecode(const uint8_t* data, size_t size) {
     if (!data || size == 0) return "";
@@ -167,6 +168,14 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
 
             case OpCode::Reassign:
                 ValueDecompiler::decompile_reassign(data, size, offset, output);
+                break;
+
+            case OpCode::FunctionDecl:
+                FunctionDecompiler::decompile_function_decl(data, size, offset, output, end_offset);
+                break;
+
+            case OpCode::ReturnStmt:
+                FunctionDecompiler::decompile_return_stmt(data, size, offset, output);
                 break;
 
             default:

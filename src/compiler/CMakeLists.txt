@@ -24,6 +24,7 @@ add_executable(wikic
 
     src/decompiler/decompiler_engine.cpp
     src/decompiler/inline_decompiler.cpp
+    src/decompiler/function_decompiler.cpp
     src/decompiler/bytecode_reader.cpp
     src/decompiler/encoded_type_decoder.cpp
     src/decompiler/primitive_value_decompiler.cpp
