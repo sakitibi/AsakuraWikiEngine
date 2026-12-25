@@ -62,6 +62,22 @@ extern "C" {
     }
 
     EMSCRIPTEN_KEEPALIVE
+    const char* askr_get_last_error() {
+        const std::string& err = WikiCompilerEngine::get_last_error();
+        if (err.empty()) return nullptr;
+        char* buf = (char*)malloc(err.size() + 1);
+        if (buf) {
+            std::memcpy(buf, err.c_str(), err.size() + 1);
+        }
+        return buf;
+    }
+
+    EMSCRIPTEN_KEEPALIVE
+    void askr_free_last_error(char* ptr) {
+        free(ptr);
+    }
+
+    EMSCRIPTEN_KEEPALIVE
     void askr_free_buffer(uint8_t* ptr) {
         free(ptr);
     }

@@ -96,6 +96,24 @@ window.AskrCompiler = {
     }
 };
 
+function getWasmLastError() {
+    if (typeof Module._askr_get_last_error !== "function") {
+        return "";
+    }
+    const errPtr = Module._askr_get_last_error();
+    if (!errPtr) return "";
+    try {
+        const heap = Module.HEAPU8;
+        let endPtr = errPtr;
+        while (heap[endPtr] !== 0) endPtr++;
+        return new TextDecoder("utf-8").decode(heap.subarray(errPtr, endPtr));
+    } finally {
+        if (typeof Module._askr_free_last_error === "function") {
+            Module._askr_free_last_error(errPtr);
+        }
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function() {
     // UI要素
     const pageTitle = document.getElementById('page-title');

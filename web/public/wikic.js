@@ -1928,8 +1928,10 @@ function checkIncomingModuleAPI() {
 var _askr_compile = Module['_askr_compile'] = makeInvalidEarlyAccess('_askr_compile');
 var _malloc = Module['_malloc'] = makeInvalidEarlyAccess('_malloc');
 var _askr_decompile = Module['_askr_decompile'] = makeInvalidEarlyAccess('_askr_decompile');
-var _askr_free_buffer = Module['_askr_free_buffer'] = makeInvalidEarlyAccess('_askr_free_buffer');
+var _askr_get_last_error = Module['_askr_get_last_error'] = makeInvalidEarlyAccess('_askr_get_last_error');
+var _askr_free_last_error = Module['_askr_free_last_error'] = makeInvalidEarlyAccess('_askr_free_last_error');
 var _free = Module['_free'] = makeInvalidEarlyAccess('_free');
+var _askr_free_buffer = Module['_askr_free_buffer'] = makeInvalidEarlyAccess('_askr_free_buffer');
 var _askr_free_string = Module['_askr_free_string'] = makeInvalidEarlyAccess('_askr_free_string');
 var _fflush = makeInvalidEarlyAccess('_fflush');
 var _strerror = makeInvalidEarlyAccess('_strerror');
@@ -1948,8 +1950,10 @@ function assignWasmExports(wasmExports) {
   assert(typeof wasmExports['askr_compile'] != 'undefined', 'missing Wasm export: askr_compile');
   assert(typeof wasmExports['malloc'] != 'undefined', 'missing Wasm export: malloc');
   assert(typeof wasmExports['askr_decompile'] != 'undefined', 'missing Wasm export: askr_decompile');
-  assert(typeof wasmExports['askr_free_buffer'] != 'undefined', 'missing Wasm export: askr_free_buffer');
+  assert(typeof wasmExports['askr_get_last_error'] != 'undefined', 'missing Wasm export: askr_get_last_error');
+  assert(typeof wasmExports['askr_free_last_error'] != 'undefined', 'missing Wasm export: askr_free_last_error');
   assert(typeof wasmExports['free'] != 'undefined', 'missing Wasm export: free');
+  assert(typeof wasmExports['askr_free_buffer'] != 'undefined', 'missing Wasm export: askr_free_buffer');
   assert(typeof wasmExports['askr_free_string'] != 'undefined', 'missing Wasm export: askr_free_string');
   assert(typeof wasmExports['fflush'] != 'undefined', 'missing Wasm export: fflush');
   assert(typeof wasmExports['strerror'] != 'undefined', 'missing Wasm export: strerror');
@@ -1965,8 +1969,10 @@ function assignWasmExports(wasmExports) {
   _askr_compile = Module['_askr_compile'] = createExportWrapper('askr_compile', wasmExports['askr_compile'], 2);
   _malloc = Module['_malloc'] = createExportWrapper('malloc', wasmExports['malloc'], 1);
   _askr_decompile = Module['_askr_decompile'] = createExportWrapper('askr_decompile', wasmExports['askr_decompile'], 2);
-  _askr_free_buffer = Module['_askr_free_buffer'] = createExportWrapper('askr_free_buffer', wasmExports['askr_free_buffer'], 1);
+  _askr_get_last_error = Module['_askr_get_last_error'] = createExportWrapper('askr_get_last_error', wasmExports['askr_get_last_error'], 0);
+  _askr_free_last_error = Module['_askr_free_last_error'] = createExportWrapper('askr_free_last_error', wasmExports['askr_free_last_error'], 1);
   _free = Module['_free'] = createExportWrapper('free', wasmExports['free'], 1);
+  _askr_free_buffer = Module['_askr_free_buffer'] = createExportWrapper('askr_free_buffer', wasmExports['askr_free_buffer'], 1);
   _askr_free_string = Module['_askr_free_string'] = createExportWrapper('askr_free_string', wasmExports['askr_free_string'], 1);
   _fflush = createExportWrapper('fflush', wasmExports['fflush'], 1);
   _strerror = createExportWrapper('strerror', wasmExports['strerror'], 1);

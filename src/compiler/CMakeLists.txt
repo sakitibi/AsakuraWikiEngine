@@ -34,7 +34,7 @@ add_executable(wikic
 target_link_options(wikic PRIVATE
     "SHELL:-s ASSERTIONS=1"
     "SHELL:-s WASM=1"
-    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_askr_decompile','_askr_free_buffer','_askr_free_string','_malloc','_free']"
+    "SHELL:-s EXPORTED_FUNCTIONS=['_askr_compile','_askr_decompile','_askr_free_buffer','_askr_free_string','_askr_get_last_error','_askr_free_last_error','_malloc','_free']"
     "SHELL:-s EXPORTED_RUNTIME_METHODS=['ccall','UTF8ToString','HEAPU8']"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
     "SHELL:-s STACK_SIZE=1048576"

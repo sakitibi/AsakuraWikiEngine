@@ -20,6 +20,9 @@ std::vector<uint8_t> WikiCompilerEngine::compile_to_bytecode(const std::vector<s
     int index = 0;
     ConstCompiler const_compiler;
     if (!parse_block(lines, index, 0, writer, const_compiler)) {
+        if (last_error_.empty() && !const_compiler.get_last_error().empty()) {
+            last_error_ = const_compiler.get_last_error();
+        }
         return {};
     }
     return { writer.data(), writer.data() + writer.size() };
@@ -54,13 +57,17 @@ bool WikiCompilerEngine::parse_block(
             if (!last_error_.empty()) {
                 return false;
             }
+            if (!const_compiler.get_last_error().empty()) {
+                last_error_ = const_compiler.get_last_error();
+                return false;
+            }
             continue;
         }
-        
-        if (try_parse_accordion(lines, index, target_brace_level, writer, const_compiler)) {
-            continue;
+        if (!last_error_.empty()) {
+            return false;
         }
-        if (!WikiCompilerEngine::get_last_error().empty()) {
+        if (!const_compiler.get_last_error().empty()) {
+            last_error_ = const_compiler.get_last_error();
             return false;
         }
 
@@ -73,10 +80,17 @@ bool WikiCompilerEngine::parse_block(
         }
 
         if (try_parse_accordion(lines, index, target_brace_level, writer, const_compiler)) {
-            if (!WikiCompilerEngine::get_last_error().empty()) {
+            if (!last_error_.empty()) {
+                return false;
+            }
+            if (!const_compiler.get_last_error().empty()) {
+                last_error_ = const_compiler.get_last_error();
                 return false;
             }
             continue;
+        }
+        if (!last_error_.empty()) {
+            return false;
         }
 
         if (const_compiler.try_parse_const(lines, index, writer)) {
@@ -116,6 +130,7 @@ bool WikiCompilerEngine::try_parse_accordion(
     BytecodeEmitter& writer,
     ConstCompiler& const_compiler
 ) {
+    (void)target_brace_level;
     static std::regex accordion_start_regex(R"(^#accordion\((.*)\)(\{\{+)\s*$)");
     std::string trimmed = ConstCompiler::trim(lines[index]);
     std::smatch match;
