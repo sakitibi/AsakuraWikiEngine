@@ -74,6 +74,9 @@ void ValueDecompiler::decompile_complex_value(
     else if (marker == 0x53) {
         PrimitiveValueDecompiler::decompile_0x53(data, size, offset, output, end_offset);
     }
+    else if (marker == static_cast<uint8_t>(OpCode::VarUse)) {
+        ValueDecompiler::decompile_var_use(data, size, offset, output);
+    }
     else if (marker == static_cast<uint8_t>(OpCode::FunctionCall)) {
         FunctionDecompiler::decompile_function_call(data, size, offset, output, end_offset);
     }

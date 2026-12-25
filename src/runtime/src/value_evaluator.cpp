@@ -159,6 +159,19 @@ ConstValue ValueEvaluator::evaluate_complex_value(
             design_color, data, size, offset, end_offset, constants, primitive_renderer
         );
     }
+    else if (marker == static_cast<uint8_t>(OpCode::VarUse)) {
+        std::string var_name = read_string(data, end_offset, offset);
+        std::string var_path = read_string(data, end_offset, offset);
+
+        auto it = constants.find(var_name);
+        if (it == constants.end()) {
+            return val;
+        }
+        if (var_path.empty()) {
+            return it->second;
+        }
+        return resolve_path(it->second, var_path, constants);
+    }
     else if (marker == static_cast<uint8_t>(OpCode::FunctionCall)) {
         std::map<std::string, VmFunctionDef> local_functions;
         std::map<std::string, VmFunctionDef>* active_functions = functions ? functions : &local_functions;

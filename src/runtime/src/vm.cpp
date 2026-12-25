@@ -49,15 +49,6 @@ std::string WikiVM::render_node(
         return WikiVM::render_node(dc, d, s, off, c, target_fns);
     };
 
-    ValueEvaluator::NodeRenderer::result_type (*dummy_sig)(
-        const std::string&,
-        const uint8_t*,
-        size_t,
-        size_t&,
-        std::map<std::string, ConstValue>&
-    ) = nullptr;
-    (void)dummy_sig;
-
     std::function<std::string(
         const std::string&,
         const uint8_t*,
@@ -131,27 +122,58 @@ std::string WikiVM::render_node(
             ConstValue ret = FunctionRuntime::invoke_function_call(
                 design_color, data, size, offset, constants, nullptr, &functions,
                 [](VmExecContext& fn_ctx, size_t& pc, size_t end_pc) {
+                    std::map<std::string, ConstValue> fn_vars =
+                        fn_ctx.globals ? *fn_ctx.globals : std::map<std::string, ConstValue>{};
+                    if (fn_ctx.locals) {
+                        for (const auto& kv : *fn_ctx.locals) {
+                            fn_vars[kv.first] = kv.second;
+                        }
+                    }
+
                     while (pc < end_pc && pc < fn_ctx.size && !fn_ctx.has_returned) {
                         size_t before = pc;
                         uint8_t raw = 0;
                         if (!VmStreamReader::read_u8(fn_ctx.data, fn_ctx.size, pc, raw)) break;
                         OpCode inner_op = static_cast<OpCode>(raw);
                         if (inner_op == OpCode::FunctionDecl) {
-                            FunctionRuntime::handle_function_decl(fn_ctx, pc);
+                            VmExecContext inner_ctx = fn_ctx;
+                            inner_ctx.globals = &fn_vars;
+                            FunctionRuntime::handle_function_decl(inner_ctx, pc);
+                            fn_ctx.functions = inner_ctx.functions;
                         } else if (inner_op == OpCode::ReturnStmt) {
-                            FunctionRuntime::handle_return_stmt(fn_ctx, pc);
+                            VmExecContext ret_ctx = fn_ctx;
+                            ret_ctx.globals = &fn_vars;
+                            FunctionRuntime::handle_return_stmt(ret_ctx, pc);
+                            fn_ctx.return_value = ret_ctx.return_value;
+                            fn_ctx.has_returned = ret_ctx.has_returned;
                         } else {
                             pc = before;
                             std::map<std::string, VmFunctionDef> fallback_fns;
-                            std::map<std::string, VmFunctionDef>& fn_map = fn_ctx.functions ? *fn_ctx.functions : fallback_fns;
+                            std::map<std::string, VmFunctionDef>& fn_map =
+                                fn_ctx.functions ? *fn_ctx.functions : fallback_fns;
                             (void)WikiVM::render_node(
                                 fn_ctx.design_color,
                                 fn_ctx.data,
                                 fn_ctx.size,
                                 pc,
-                                *fn_ctx.globals,
+                                fn_vars,
                                 fn_map
                             );
+                            if (fn_ctx.locals) {
+                                for (auto& kv : *fn_ctx.locals) {
+                                    auto mit = fn_vars.find(kv.first);
+                                    if (mit != fn_vars.end()) {
+                                        kv.second = mit->second;
+                                    }
+                                }
+                            }
+                            if (fn_ctx.globals) {
+                                for (const auto& kv : fn_vars) {
+                                    if (!fn_ctx.locals || fn_ctx.locals->find(kv.first) == fn_ctx.locals->end()) {
+                                        (*fn_ctx.globals)[kv.first] = kv.second;
+                                    }
+                                }
+                            }
                         }
                         if (pc <= before) break;
                     }

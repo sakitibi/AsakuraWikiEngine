@@ -17,7 +17,7 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
             if (strike_end != std::string::npos) {
                 std::string inner = input.substr(strike_start + 2, strike_end - (strike_start + 2));
                 writer.write_byte(static_cast<uint8_t>(OpCode::Strikethrough));
-                parse_inline_recursive(inner, writer);
+                parse_inline_recursive(inner, writer, scope);
                 i = strike_end + 2;
                 continue;
             }
@@ -79,11 +79,11 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                                 writer.write_byte(static_cast<uint8_t>(OpCode::ColorText));
                                 writer.write_raw_string(color);
                                 writer.write_raw_string(bg_color);
-                                parse_inline_recursive(inner_content, writer);
+                                parse_inline_recursive(inner_content, writer, scope);
                             } else if (plugin_name == "size") {
                                 writer.write_byte(static_cast<uint8_t>(OpCode::SizeText));
                                 writer.write_raw_string(InlineSyntaxUtils::trim(args_part));
-                                parse_inline_recursive(inner_content, writer);
+                                parse_inline_recursive(inner_content, writer, scope);
                             } else if (plugin_name == "link") {
                                 std::string url = InlineSyntaxUtils::trim(args_part);
                                 std::string hover = "";
@@ -95,7 +95,7 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                                 writer.write_byte(static_cast<uint8_t>(OpCode::LinkText));
                                 writer.write_raw_string(url);
                                 writer.write_raw_string(hover);
-                                parse_inline_recursive(inner_content, writer);
+                                parse_inline_recursive(inner_content, writer, scope);
                             }
 
                             i = content_end + 2;
@@ -115,10 +115,10 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
 
                         if (plugin_name == "bold") {
                             writer.write_byte(static_cast<uint8_t>(OpCode::BoldText));
-                            parse_inline_recursive(inner_content, writer);
+                            parse_inline_recursive(inner_content, writer, scope);
                         } else {
                             writer.write_byte(static_cast<uint8_t>(OpCode::ItalicText));
-                            parse_inline_recursive(inner_content, writer);
+                            parse_inline_recursive(inner_content, writer, scope);
                         }
 
                         i = content_end + 2;

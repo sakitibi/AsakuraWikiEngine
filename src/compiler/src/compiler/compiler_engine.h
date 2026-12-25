@@ -30,7 +30,7 @@ class WikiCompilerEngine {
             BytecodeEmitter& writer,
             ConstCompiler& const_compiler
         );
-        static void parse_line(std::string trimmed, BytecodeEmitter& writer);
+        static void parse_line(std::string trimmed, BytecodeEmitter& writer, const std::shared_ptr<VariableScope>& scope);
 
         static bool str_case_insensitive_equals(const std::string& a, const std::string& b);
         static bool str_case_insensitive_starts_with(const std::string& str, const std::string& prefix);

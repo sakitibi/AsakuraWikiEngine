@@ -6,6 +6,7 @@
 #include <sstream>
 #include <regex>
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 
 std::string WikiCompilerEngine::last_error_ = "";
@@ -117,7 +118,7 @@ bool WikiCompilerEngine::parse_block(
             return false;
         }
 
-        parse_line(trimmed, writer);
+        parse_line(trimmed, writer, const_compiler.functions().current_scope());
         index++;
     }
     return true;
@@ -179,7 +180,7 @@ bool WikiCompilerEngine::try_parse_accordion(
     writer.write_byte(is_open ? 1 : 0);
 
     BytecodeEmitter title_writer;
-    InlineParser::parse_inline_recursive(raw_title, title_writer);
+    InlineParser::parse_inline_recursive(raw_title, title_writer, const_compiler.functions().current_scope());
 
     uint16_t title_size = static_cast<uint16_t>(title_writer.size());
     writer.write_byte(static_cast<uint8_t>(title_size & 0xFF));
@@ -198,7 +199,11 @@ bool WikiCompilerEngine::try_parse_accordion(
     return true;
 }
 
-void WikiCompilerEngine::parse_line(std::string trimmed, BytecodeEmitter& writer) {
+void WikiCompilerEngine::parse_line(
+    std::string trimmed,
+    BytecodeEmitter& writer,
+    const std::shared_ptr<VariableScope>& scope
+) {
     int heading_level = 0;
     if (trimmed.rfind("***", 0) == 0) {
         heading_level = 3;
@@ -239,12 +244,14 @@ void WikiCompilerEngine::parse_line(std::string trimmed, BytecodeEmitter& writer
         writer.write_raw_string(anchor_name);
     }
 
-    InlineParser::parse_inline_recursive(trimmed, writer);
+    InlineParser::parse_inline_recursive(trimmed, writer, scope);
 }
 
 bool WikiCompilerEngine::str_case_insensitive_equals(const std::string& a, const std::string& b) {
     if (a.size() != b.size()) return false;
-    return std::equal(a.begin(), a.end(), b.begin(), [](char c1, char c2) { return tolower(c1) == tolower(c2); });
+    return std::equal(a.begin(), a.end(), b.begin(), [](unsigned char c1, unsigned char c2) {
+        return std::tolower(c1) == std::tolower(c2);
+    });
 }
 
 bool WikiCompilerEngine::str_case_insensitive_starts_with(const std::string& str, const std::string& prefix) {
