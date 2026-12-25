@@ -31,7 +31,7 @@ ConstValue PathResolver::resolve(
     const std::string& path,
     const std::map<std::string, ConstValue>& constants
 ) {
-    ConstValue current = root;
+    const ConstValue* current = &root;
     size_t i = 0;
 
     while (i < path.size()) {
@@ -48,7 +48,7 @@ ConstValue PathResolver::resolve(
             std::string resolved_idx = resolve_key_token(raw_idx, constants);
             if (resolved_idx.empty()) return ConstValue{};
 
-            if (current.type == ValueType::Array) {
+            if (current->type == ValueType::Array) {
                 bool is_digits = !resolved_idx.empty() && resolved_idx.size() <= 18;
                 for (char ch : resolved_idx) {
                     if (ch < '0' || ch > '9') {
@@ -66,18 +66,18 @@ ConstValue PathResolver::resolve(
                         return ConstValue{};
                     }
                     size_t index = static_cast<size_t>(signed_index);
-                    if (index < current.array_elements.size()) {
-                        current = current.array_elements[index];
+                    if (index < current->array_elements.size()) {
+                        current = &current->array_elements[index];
                     } else {
                         return ConstValue{};
                     }
                 } catch (...) {
                     return ConstValue{};
                 }
-            } else if (current.type == ValueType::Object) {
-                auto it = current.object_fields.find(resolved_idx);
-                if (it != current.object_fields.end()) {
-                    current = it->second;
+            } else if (current->type == ValueType::Object) {
+                auto it = current->object_fields.find(resolved_idx);
+                if (it != current->object_fields.end()) {
+                    current = &it->second;
                 } else {
                     return ConstValue{};
                 }
@@ -97,10 +97,10 @@ ConstValue PathResolver::resolve(
             std::string key = trim_ws(raw_key);
             if (key.empty()) return ConstValue{};
 
-            if (current.type == ValueType::Object) {
-                auto it = current.object_fields.find(key);
-                if (it != current.object_fields.end()) {
-                    current = it->second;
+            if (current->type == ValueType::Object) {
+                auto it = current->object_fields.find(key);
+                if (it != current->object_fields.end()) {
+                    current = &it->second;
                 } else {
                     return ConstValue{};
                 }
@@ -110,5 +110,5 @@ ConstValue PathResolver::resolve(
         }
     }
 
-    return current;
+    return current ? *current : ConstValue{};
 }
