@@ -3,8 +3,11 @@
 #include "block_renderer.h"
 #include "inline_renderer.h"
 #include "value_evaluator.h"
+#include "function_runtime.h"
 #include "../../shared_include/opcode.h"
 #include <sstream>
+
+static std::map<std::string, VmFunctionDef> functions;
 
 namespace {
     constexpr uint8_t TYPE_CODE_EXTENDED_NAME = 0xFE;
@@ -236,6 +239,39 @@ std::string WikiVM::render_node(
 
             offset = val_end;
             return "";
+        }
+        case OpCode::FunctionDecl: {
+            VmExecContext ctx{design_color, data, size, &constants, nullptr, &functions, false, ConstValue{}};
+            FunctionRuntime::handle_function_decl(ctx, offset);
+            return "";
+        }
+        case OpCode::ReturnStmt: {
+            VmExecContext ctx{design_color, data, size, &constants, nullptr, &functions, false, ConstValue{}};
+            FunctionRuntime::handle_return_stmt(ctx, offset);
+            return "";
+        }
+        case OpCode::FunctionCall: {
+            ConstValue ret = FunctionRuntime::invoke_function_call(
+                design_color, data, size, offset, constants, nullptr, &functions,
+                [](VmExecContext& fn_ctx, size_t& pc, size_t end_pc) {
+                    while (pc < end_pc && pc < fn_ctx.size && !fn_ctx.has_returned) {
+                        size_t before = pc;
+                        uint8_t raw = 0;
+                        if (!VmStreamReader::read_u8(fn_ctx.data, fn_ctx.size, pc, raw)) break;
+                        OpCode inner_op = static_cast<OpCode>(raw);
+                        if (inner_op == OpCode::FunctionDecl) {
+                            FunctionRuntime::handle_function_decl(fn_ctx, pc);
+                        } else if (inner_op == OpCode::ReturnStmt) {
+                            FunctionRuntime::handle_return_stmt(fn_ctx, pc);
+                        } else {
+                            pc = before;
+                            (void)WikiVM::render_node(fn_ctx.design_color, fn_ctx.data, fn_ctx.size, pc, *fn_ctx.globals);
+                        }
+                        if (pc <= before) break;
+                    }
+                }
+            );
+            return (ret.type == ValueType::Primitive) ? ret.primitive_value : "";
         }
         default:
             return "";

@@ -1,6 +1,8 @@
 #include "value_evaluator.h"
 #include "primitive_decoder.h"
 #include "path_resolver.h"
+#include "function_runtime.h"
+#include "../../shared_include/opcode.h"
 
 std::string ValueEvaluator::read_string(const uint8_t* data, size_t size, size_t& offset) {
     if (!data || offset >= size) return "";
@@ -81,6 +83,11 @@ ConstValue ValueEvaluator::evaluate_complex_value(
     else if (marker == 0x53) {
         return PrimitiveDecoder::decode(
             design_color, data, size, offset, end_offset, constants, render_node
+        );
+    }
+    else if (marker == static_cast<uint8_t>(OpCode::FunctionCall)) {
+        return FunctionRuntime::invoke_function_call(
+            design_color, data, size, offset, constants, nullptr, nullptr, nullptr
         );
     }
     else {
