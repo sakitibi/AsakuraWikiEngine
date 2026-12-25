@@ -15,4 +15,5 @@ struct ConstValue {
     std::string primitive_value;
     std::vector<ConstValue> array_elements;
     std::map<std::string, ConstValue> object_fields;
+    std::vector<std::string> object_field_order;
 };

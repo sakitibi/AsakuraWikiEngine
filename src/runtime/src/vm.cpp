@@ -175,6 +175,60 @@ std::string WikiVM::render_node(
             }
             return "";
         }
+        case OpCode::LetDecl: {
+            std::string varName = VmStreamReader::read_string(data, size, offset);
+
+            uint8_t type_code = 0x01;
+            if (!VmStreamReader::read_u8(data, size, offset, type_code)) break;
+
+            std::string varType;
+            if (type_code == TYPE_CODE_EXTENDED_NAME) {
+                std::string extType = VmStreamReader::read_string(data, size, offset);
+                varType = extType.empty() ? "string" : extType;
+            } else if (
+                type_code == 0x51 || type_code == 0x52 ||
+                type_code == 0x53 || type_code == 0x54
+            ) {
+                skip_encoded_type_if_present(data, size, offset, type_code);
+                varType = "complex";
+            } else {
+                varType = type_code_to_string(type_code);
+            }
+
+            uint16_t val_size = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
+
+            size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
+            ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
+                design_color, data, size, offset, val_end, constants, next_node
+            );
+            constants[varName] = ValueEvaluator::normalize_primitive_if_needed(evaluatedVal, varType);
+
+            offset = val_end;
+            return "";
+        }
+        case OpCode::Reassign: {
+            std::string varName = VmStreamReader::read_string(data, size, offset);
+
+            uint16_t val_size = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
+
+            size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
+            ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
+                design_color, data, size, offset, val_end, constants, next_node
+            );
+
+            auto it = constants.find(varName);
+            if (it != constants.end()) {
+                std::string prev_type = (it->second.type == ValueType::Primitive) ? "primitive" : "complex";
+                constants[varName] = ValueEvaluator::normalize_primitive_if_needed(evaluatedVal, prev_type);
+            } else {
+                constants[varName] = evaluatedVal;
+            }
+
+            offset = val_end;
+            return "";
+        }
         default:
             return "";
     }

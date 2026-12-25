@@ -21,6 +21,20 @@ class ValueDecompiler {
             std::string& output
         );
 
+        static void decompile_let_decl(
+            const uint8_t* data,
+            size_t size,
+            size_t& offset,
+            std::string& output
+        );
+
+        static void decompile_reassign(
+            const uint8_t* data,
+            size_t size,
+            size_t& offset,
+            std::string& output
+        );
+
         static void decompile_var_use(
             const uint8_t* data,
             size_t size,

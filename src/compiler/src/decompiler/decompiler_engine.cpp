@@ -161,6 +161,14 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                 ValueDecompiler::decompile_var_use(data, size, offset, output);
                 break;
 
+            case OpCode::LetDecl:
+                ValueDecompiler::decompile_let_decl(data, size, offset, output);
+                break;
+
+            case OpCode::Reassign:
+                ValueDecompiler::decompile_reassign(data, size, offset, output);
+                break;
+
             default:
                 break;
         }

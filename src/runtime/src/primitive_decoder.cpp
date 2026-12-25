@@ -4,7 +4,7 @@
 #include <cmath>
 
 std::string PrimitiveDecoder::format_number(double d) {
-    if (std::isfinite(d) && std::floor(d) == d && std::fabs(d) < 1e15) {
+    if (((d - d) == 0.0) && std::floor(d) == d && std::fabs(d) < 1e15) {
         std::ostringstream oss;
         oss << static_cast<long long>(d);
         return oss.str();
@@ -32,10 +32,29 @@ std::string PrimitiveDecoder::flatten_to_string(const ConstValue& v) {
         std::ostringstream oss;
         oss << "{";
         bool first = true;
+        if (!v.object_field_order.empty()) {
+            for (const auto& key : v.object_field_order) {
+                auto it = v.object_fields.find(key);
+                if (it != v.object_fields.end()) {
+                    if (!first) oss << ", ";
+                    first = false;
+                    oss << it->first << ": " << flatten_to_string(it->second);
+                }
+            }
+        }
         for (const auto& kv : v.object_fields) {
-            if (!first) oss << ", ";
-            first = false;
-            oss << kv.first << ": " << flatten_to_string(kv.second);
+            bool already = false;
+            for (const auto& ordered_key : v.object_field_order) {
+                if (ordered_key == kv.first) {
+                    already = true;
+                    break;
+                }
+            }
+            if (!already) {
+                if (!first) oss << ", ";
+                first = false;
+                oss << kv.first << ": " << flatten_to_string(kv.second);
+            }
         }
         oss << "}";
         return oss.str();

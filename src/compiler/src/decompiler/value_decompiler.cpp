@@ -88,3 +88,42 @@ void ValueDecompiler::decompile_var_use(
     }
     output += ");";
 }
+
+void ValueDecompiler::decompile_let_decl(
+    const uint8_t* data,
+    size_t size,
+    size_t& offset,
+    std::string& output
+) {
+    std::string var_name = BytecodeReader::read_length_and_string(data, size, offset);
+    std::string var_type = EncodedTypeDecoder::read_const_decl_type(data, size, offset);
+
+    uint16_t val_size = 0;
+    if (!BytecodeReader::read_u16_le(data, size, offset, val_size)) return;
+
+    size_t val_end = BytecodeReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
+    std::string val_str = "";
+    decompile_complex_value(data, size, offset, val_str, val_end);
+    offset = val_end;
+
+    output += "#let(" + var_name + ", " + var_type + "){" + val_str + "};\n";
+}
+
+void ValueDecompiler::decompile_reassign(
+    const uint8_t* data,
+    size_t size,
+    size_t& offset,
+    std::string& output
+) {
+    std::string var_name = BytecodeReader::read_length_and_string(data, size, offset);
+
+    uint16_t val_size = 0;
+    if (!BytecodeReader::read_u16_le(data, size, offset, val_size)) return;
+
+    size_t val_end = BytecodeReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
+    std::string val_str = "";
+    decompile_complex_value(data, size, offset, val_str, val_end);
+    offset = val_end;
+
+    output += "#reassign(" + var_name + "){" + val_str + "};\n";
+}
