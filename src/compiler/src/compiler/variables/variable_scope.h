@@ -42,6 +42,10 @@ class VariableScope {
         const FunctionEntry* find_function(const std::string& name) const;
 
         std::shared_ptr<TypeInfo> resolve_target_type(const std::string& expr) const;
+        std::shared_ptr<TypeInfo> resolve_target_type_with_reason(
+            const std::string& expr,
+            std::string& out_reason
+        ) const;
 
         static bool are_types_equal(
             const std::shared_ptr<TypeInfo>& a,

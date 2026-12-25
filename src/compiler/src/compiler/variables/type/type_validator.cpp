@@ -90,33 +90,53 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
             auto fields = TypeParser::split_elements(inner);
             std::map<std::string, std::string> field_map;
             for (const auto& field : fields) {
-                size_t colon = field.find(':');
+                int depth_paren = 0, depth_brace = 0, depth_bracket = 0;
+                bool in_quote = false;
+                char quote_char = 0;
+                size_t colon = std::string::npos;
+
+                for (size_t idx = 0; idx < field.size(); ++idx) {
+                    char ch = field[idx];
+                    if (in_quote) {
+                        if (ch == '\\' && idx + 1 < field.size()) {
+                            idx++;
+                            continue;
+                        }
+                        if (ch == quote_char) {
+                            in_quote = false;
+                        }
+                        continue;
+                    }
+                    if (ch == '"' || ch == '\'') {
+                        in_quote = true;
+                        quote_char = ch;
+                    } else if (ch == '(') depth_paren++;
+                    else if (ch == ')') { if (depth_paren > 0) depth_paren--; }
+                    else if (ch == '{') depth_brace++;
+                    else if (ch == '}') { if (depth_brace > 0) depth_brace--; }
+                    else if (ch == '[') depth_bracket++;
+                    else if (ch == ']') { if (depth_bracket > 0) depth_bracket--; }
+                    else if (ch == ':' && depth_paren == 0 && depth_brace == 0 && depth_bracket == 0) {
+                        colon = idx;
+                        break;
+                    }
+                }
+
                 if (colon == std::string::npos) return false;
                 std::string key = TypeParser::trim(field.substr(0, colon));
                 std::string fval = TypeParser::trim(field.substr(colon + 1));
+                if (key.empty() || fval.empty()) return false;
                 field_map[key] = fval;
-            }
-
-            if (!expected_type->object_field_order.empty()) {
-                for (const auto& k : expected_type->object_field_order) {
-                    auto f_it = expected_type->object_fields.find(k);
-                    if (f_it == expected_type->object_fields.end()) continue;
-                    if (field_map.find(k) == field_map.end()) {
-                        return false;
-                    }
-                    if (!validate_value_against_type(field_map[k], f_it->second)) {
-                        return false;
-                    }
-                }
             }
 
             for (const auto& pair : expected_type->object_fields) {
                 const std::string& k = pair.first;
                 auto fType = pair.second;
-                if (field_map.find(k) == field_map.end()) {
+                auto found = field_map.find(k);
+                if (found == field_map.end()) {
                     return false;
                 }
-                if (!validate_value_against_type(field_map[k], fType)) {
+                if (!validate_value_against_type(found->second, fType)) {
                     return false;
                 }
             }

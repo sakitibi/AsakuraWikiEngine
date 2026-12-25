@@ -81,17 +81,37 @@ const FunctionEntry* VariableScope::find_function(const std::string& name) const
 }
 
 std::shared_ptr<TypeInfo> VariableScope::resolve_target_type(const std::string& expr) const {
+    std::string ignored_reason;
+    return resolve_target_type_with_reason(expr, ignored_reason);
+}
+
+std::shared_ptr<TypeInfo> VariableScope::resolve_target_type_with_reason(
+    const std::string& expr,
+    std::string& out_reason
+) const {
+    out_reason.clear();
     std::string trimmed = ConstSyntaxUtils::trim(expr);
-    if (trimmed.empty()) return nullptr;
+    if (trimmed.empty()) {
+        out_reason = "empty expression";
+        return nullptr;
+    }
 
     size_t first_sep = trimmed.find_first_of(".[");
     std::string root_name = (first_sep == std::string::npos)
         ? trimmed
         : ConstSyntaxUtils::trim(trimmed.substr(0, first_sep));
-    if (root_name.empty()) return nullptr;
+    if (root_name.empty()) {
+        out_reason = "missing root variable name in expression: " + expr;
+        return nullptr;
+    }
 
     const VariableEntry* entry = find_variable(root_name);
-    if (!entry || !entry->type_info) {
+    if (!entry) {
+        out_reason = "undeclared variable: " + root_name;
+        return nullptr;
+    }
+    if (!entry->type_info) {
+        out_reason = "variable has no resolved type info: " + root_name;
         return nullptr;
     }
 
@@ -99,7 +119,10 @@ std::shared_ptr<TypeInfo> VariableScope::resolve_target_type(const std::string& 
     size_t i = (first_sep == std::string::npos) ? trimmed.size() : first_sep;
 
     while (i < trimmed.size()) {
-        if (!cur) return nullptr;
+        if (!cur) {
+            out_reason = "null type encountered while resolving path: " + expr;
+            return nullptr;
+        }
 
         if (trimmed[i] == '.') {
             i++;
@@ -110,27 +133,44 @@ std::shared_ptr<TypeInfo> VariableScope::resolve_target_type(const std::string& 
                 : ConstSyntaxUtils::trim(trimmed.substr(i, next_sep - i));
             i = (next_sep == std::string::npos) ? trimmed.size() : next_sep;
 
-            if (key.empty() || cur->type != Type::Object) return nullptr;
+            if (key.empty()) {
+                out_reason = "empty field name after '.' in: " + expr;
+                return nullptr;
+            }
+            if (cur->type != Type::Object) {
+                out_reason = "field access '" + key + "' on non-object in: " + expr;
+                return nullptr;
+            }
             auto it = cur->object_fields.find(key);
             if (it != cur->object_fields.end()) {
                 cur = it->second;
             } else if (cur->index_value_type) {
                 cur = cur->index_value_type;
             } else {
+                out_reason = "unknown object field '" + key + "' in: " + expr;
                 return nullptr;
             }
         } else if (trimmed[i] == '[') {
             i++;
             size_t close_pos = trimmed.find(']', i);
-            if (close_pos == std::string::npos) return nullptr;
+            if (close_pos == std::string::npos) {
+                out_reason = "unclosed '[' in: " + expr;
+                return nullptr;
+            }
             std::string inner = ConstSyntaxUtils::trim(trimmed.substr(i, close_pos - i));
             i = close_pos + 1;
 
-            if (inner.empty()) return nullptr;
+            if (inner.empty()) {
+                out_reason = "empty index expression in: " + expr;
+                return nullptr;
+            }
             if (cur->type == Type::Array) {
+                if (!cur->element_type) {
+                    out_reason = "array element type is null in: " + expr;
+                    return nullptr;
+                }
                 cur = cur->element_type;
             } else if (cur->type == Type::Object) {
-                // 引用符付きキーがあれば外す
                 std::string key = inner;
                 if (key.size() >= 2 &&
                     ((key.front() == '"' && key.back() == '"') ||
@@ -143,16 +183,22 @@ std::shared_ptr<TypeInfo> VariableScope::resolve_target_type(const std::string& 
                 } else if (cur->index_value_type) {
                     cur = cur->index_value_type;
                 } else {
+                    out_reason = "unknown object key '" + key + "' in: " + expr;
                     return nullptr;
                 }
             } else {
+                out_reason = "index access on non-array/non-object in: " + expr;
                 return nullptr;
             }
         } else {
+            out_reason = "unexpected character in path expression: " + expr;
             return nullptr;
         }
     }
 
+    if (!cur) {
+        out_reason = "resolved type is null for: " + expr;
+    }
     return cur;
 }
 

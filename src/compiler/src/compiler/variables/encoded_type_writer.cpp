@@ -29,15 +29,15 @@ std::string EncodedTypeWriter::wrap_value_for_validation(
 
     if (expected_type->type == Type::Object) {
         if (trimmed.size() >= 2 && trimmed.front() == '{' && trimmed.back() == '}') {
-            return raw_value;
+            return trimmed;
         }
-        return "{" + raw_value + "}";
+        return "{" + trimmed + "}";
     }
     if (expected_type->type == Type::Array) {
         if (trimmed.size() >= 2 && trimmed.front() == '[' && trimmed.back() == ']') {
-            return raw_value;
+            return trimmed;
         }
-        return "[" + raw_value + "]";
+        return "[" + trimmed + "]";
     }
     return raw_value;
 }

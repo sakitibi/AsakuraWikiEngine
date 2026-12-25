@@ -43,6 +43,10 @@ window.AskrCompiler = {
             const bytecodeSize = dataView.getUint32(bufferPtr, true);
             const bytecode = new Uint8Array(Module.HEAPU8.buffer, bufferPtr + 4, bytecodeSize).slice();
 
+            if (bytecodeSize === 0){
+                getWasmLastError();
+            }
+
             Module._askr_free_buffer(bufferPtr);
             return bytecode;
 

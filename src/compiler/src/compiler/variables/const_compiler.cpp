@@ -2,6 +2,7 @@
 #include "const_syntax_utils.h"
 #include "const_value_encoder.h"
 #include "encoded_type_writer.h"
+#include "function_syntax_parser.h"
 #include "type/type_parser.h"
 #include "type/type_validator.h"
 #include "../../../../shared_include/opcode.h"
@@ -35,6 +36,28 @@ void ConstCompiler::parse_complex_value(
     ConstValueEncoder::encode_value(raw_value, writer, force_primitive, primitive_type_name, effective_type);
 }
 
+bool ConstCompiler::resolve_expression_type_match(
+    const std::string& raw_value,
+    const std::shared_ptr<TypeInfo>& expected_type,
+    const std::shared_ptr<VariableScope>& scope
+) const {
+    if (!expected_type || !scope) return false;
+
+    std::string trimmed = trim(raw_value);
+    if (trimmed.empty()) return false;
+
+    ParsedFuncCallSyntax call;
+    if (FunctionSyntaxParser::parse_func_call_expr(trimmed, call)) {
+        const FunctionEntry* fn = scope->find_function(call.func_name);
+        if (!fn || !fn->return_type) return false;
+        return VariableScope::are_types_equal(fn->return_type, expected_type);
+    }
+
+    auto resolved = scope->resolve_target_type(trimmed);
+    if (!resolved) return false;
+    return VariableScope::are_types_equal(resolved, expected_type);
+}
+
 bool ConstCompiler::emit_declaration(
     const std::string& var_name,
     const std::string& var_type_str,
@@ -44,11 +67,17 @@ bool ConstCompiler::emit_declaration(
     BytecodeEmitter& writer
 ) {
     auto scope = function_compiler_.current_scope();
-    if (!scope) return false;
+    if (!scope) {
+        return false;
+    }
 
     auto expected_type = TypeParser::parse_type(var_type_str);
     std::string value_for_validation = EncodedTypeWriter::wrap_value_for_validation(raw_value, expected_type);
     bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
+
+    if (!type_matched && resolve_expression_type_match(raw_value, expected_type, scope)) {
+        type_matched = true;
+    }
 
     std::string actual_type_str = type_matched ? var_type_str : "string";
     bool is_primitive_decl =
@@ -149,6 +178,10 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
     bool type_matched = expected_type
         ? TypeValidator::validate_value_against_type(value_for_validation, expected_type)
         : true;
+
+    if (!type_matched && resolve_expression_type_match(parsed.raw_value, expected_type, scope)) {
+        type_matched = true;
+    }
 
     std::string actual_type_str = "string";
     if (expected_type && expected_type->type == Type::Primitive && !expected_type->name.empty()) {
