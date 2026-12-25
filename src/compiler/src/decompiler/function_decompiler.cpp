@@ -169,19 +169,22 @@ void FunctionDecompiler::decompile_function_call(
     const uint8_t* data,
     size_t size,
     size_t& offset,
-    std::string& output
+    std::string& output,
+    size_t end_offset
 ) {
-    std::string func_name = BytecodeReader::read_length_and_string(data, size, offset);
+    if (end_offset == 0 || end_offset > size) end_offset = size;
+
+    std::string func_name = BytecodeReader::read_length_and_string(data, end_offset, offset);
 
     uint16_t arg_count = 0;
-    if (!BytecodeReader::read_u16_le(data, size, offset, arg_count)) {
+    if (!BytecodeReader::read_u16_le(data, end_offset, offset, arg_count)) {
         return;
     }
 
     output += "&func-call(" + func_name;
-    for (uint16_t i = 0; i < arg_count && offset < size; ++i) {
-        std::string arg = BytecodeReader::read_length_and_string(data, size, offset);
-        std::string arg_type = read_encoded_type_string(data, size, offset, size);
+    for (uint16_t i = 0; i < arg_count && offset < end_offset; ++i) {
+        std::string arg = BytecodeReader::read_length_and_string(data, end_offset, offset);
+        std::string arg_type = read_encoded_type_string(data, size, offset, end_offset);
         (void)arg_type;
         output += ", " + arg;
     }

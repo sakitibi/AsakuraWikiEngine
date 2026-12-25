@@ -2,6 +2,7 @@
 #include "const_syntax_utils.h"
 #include "const_value_encoder.h"
 #include <cctype>
+#include <unordered_set>
 
 namespace {
     constexpr uint8_t TYPE_TAG_INDEX_SIG = 0x54;
@@ -68,29 +69,18 @@ void EncodedTypeWriter::write_encoded_type(
             uint16_t field_count = static_cast<uint16_t>(type_info->object_fields.size());
             ConstValueEncoder::write_u16_le(writer, field_count);
 
-            if (!type_info->object_field_order.empty()) {
-                for (const auto& field_name : type_info->object_field_order) {
-                    auto it = type_info->object_fields.find(field_name);
-                    if (it != type_info->object_fields.end()) {
-                        writer.write_raw_string(it->first);
-                        write_encoded_type(writer, it->second, "string");
-                    }
+            std::unordered_set<std::string> written_fields;
+            written_fields.reserve(type_info->object_fields.size());
+
+            for (const auto& field_name : type_info->object_field_order) {
+                auto it = type_info->object_fields.find(field_name);
+                if (it != type_info->object_fields.end() && written_fields.insert(it->first).second) {
+                    writer.write_raw_string(it->first);
+                    write_encoded_type(writer, it->second, "string");
                 }
-                for (const auto& entry : type_info->object_fields) {
-                    bool already_written = false;
-                    for (const auto& ordered_name : type_info->object_field_order) {
-                        if (ordered_name == entry.first) {
-                            already_written = true;
-                            break;
-                        }
-                    }
-                    if (!already_written) {
-                        writer.write_raw_string(entry.first);
-                        write_encoded_type(writer, entry.second, "string");
-                    }
-                }
-            } else {
-                for (const auto& entry : type_info->object_fields) {
+            }
+            for (const auto& entry : type_info->object_fields) {
+                if (written_fields.insert(entry.first).second) {
                     writer.write_raw_string(entry.first);
                     write_encoded_type(writer, entry.second, "string");
                 }

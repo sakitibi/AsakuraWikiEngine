@@ -25,6 +25,7 @@ class FunctionDecompiler {
             const uint8_t* data,
             size_t size,
             size_t& offset,
-            std::string& output
+            std::string& output,
+            size_t end_offset = 0
         );
 };

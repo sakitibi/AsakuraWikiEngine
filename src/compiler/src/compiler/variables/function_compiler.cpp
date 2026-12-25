@@ -4,6 +4,7 @@
 #include "type/type_parser.h"
 #include "encoded_type_writer.h"
 #include "../../../../shared_include/opcode.h"
+#include <limits>
 #include <utility>
 
 FunctionCompiler::FunctionCompiler()
@@ -67,6 +68,12 @@ bool FunctionCompiler::try_parse_function_header(
         return false;
     }
 
+    if (out_header.params.size() > std::numeric_limits<uint16_t>::max()) {
+        last_error_ = "Too many parameters in #function: " + out_header.func_name;
+        current_scope_->set_error(last_error_);
+        return false;
+    }
+
     auto ret_type = TypeParser::parse_type(out_header.return_type_str);
     if (!ret_type) {
         last_error_ = "Invalid function return type: " + out_header.return_type_str;
@@ -79,6 +86,7 @@ bool FunctionCompiler::try_parse_function_header(
     fn_entry.return_type = ret_type;
 
     std::vector<std::pair<std::string, std::shared_ptr<TypeInfo>>> parsed_params;
+    parsed_params.reserve(out_header.params.size());
     for (const auto& p : out_header.params) {
         auto p_type = TypeParser::parse_type(p.type_str);
         if (!p_type) {
@@ -186,6 +194,18 @@ bool FunctionCompiler::try_emit_func_call_for_type(
     const FunctionEntry* fn = current_scope_->find_function(call.func_name);
     if (!fn) {
         last_error_ = "Undeclared function in func-call: " + call.func_name;
+        current_scope_->set_error(last_error_);
+        return false;
+    }
+
+    if (call.args.size() != fn->params.size()) {
+        last_error_ = "Argument count mismatch for function: " + call.func_name;
+        current_scope_->set_error(last_error_);
+        return false;
+    }
+
+    if (call.args.size() > std::numeric_limits<uint16_t>::max()) {
+        last_error_ = "Too many arguments in func-call: " + call.func_name;
         current_scope_->set_error(last_error_);
         return false;
     }
