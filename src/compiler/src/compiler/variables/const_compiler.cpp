@@ -14,6 +14,10 @@ std::vector<std::string> ConstCompiler::split_top_level_args(const std::string& 
     return ConstSyntaxUtils::split_top_level_args(input);
 }
 
+const std::string& ConstCompiler::get_last_error() const {
+    return function_compiler_.last_error();
+}
+
 bool ConstCompiler::is_array_or_object_literal(const std::string& val) {
     return ConstSyntaxUtils::is_array_or_object_literal(val);
 }
@@ -39,6 +43,9 @@ bool ConstCompiler::emit_declaration(
     uint8_t opcode,
     BytecodeEmitter& writer
 ) {
+    auto scope = function_compiler_.current_scope();
+    if (!scope) return false;
+
     auto expected_type = TypeParser::parse_type(var_type_str);
     std::string value_for_validation = EncodedTypeWriter::wrap_value_for_validation(raw_value, expected_type);
     bool type_matched = TypeValidator::validate_value_against_type(value_for_validation, expected_type);
@@ -52,12 +59,18 @@ bool ConstCompiler::emit_declaration(
             : actual_type_str;
 
     std::shared_ptr<TypeInfo> pass_type = type_matched ? expected_type : nullptr;
-    if (!scope_.declare(var_name, kind, pass_type)) {
+    if (!scope->declare(var_name, kind, pass_type)) {
         return false;
     }
 
     BytecodeEmitter value_writer;
-    parse_complex_value(raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
+    bool handled_as_call = false;
+    if (!function_compiler_.try_emit_func_call_for_type(raw_value, pass_type, value_writer, handled_as_call)) {
+        return false;
+    }
+    if (!handled_as_call) {
+        parse_complex_value(raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
+    }
 
     writer.write_byte(opcode);
     writer.write_raw_string(var_name);
@@ -123,7 +136,10 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
         return false;
     }
 
-    const VariableEntry* entry = scope_.find_for_reassign(parsed.var_name);
+    auto scope = function_compiler_.current_scope();
+    if (!scope) return false;
+
+    const VariableEntry* entry = scope->find_for_reassign(parsed.var_name);
     if (!entry) {
         return false;
     }
@@ -148,7 +164,13 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
     std::shared_ptr<TypeInfo> pass_type = type_matched ? expected_type : nullptr;
 
     BytecodeEmitter value_writer;
-    parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
+    bool handled_as_call = false;
+    if (!function_compiler_.try_emit_func_call_for_type(parsed.raw_value, pass_type, value_writer, handled_as_call)) {
+        return false;
+    }
+    if (!handled_as_call) {
+        parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
+    }
 
     writer.write_byte(static_cast<uint8_t>(OpCode::Reassign));
     writer.write_raw_string(parsed.var_name);

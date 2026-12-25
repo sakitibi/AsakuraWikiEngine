@@ -1,4 +1,5 @@
 #include "compiler_engine.h"
+#include "function_block_compiler.h"
 #include "inline_parser.h"
 #include "variables/const_compiler.h"
 #include "../../../shared_include/opcode.h"
@@ -45,6 +46,27 @@ bool WikiCompilerEngine::parse_block(
                 index++;
                 break;
             }
+        }
+
+        if (FunctionBlockCompiler::try_parse_and_emit(
+                lines, index, writer, const_compiler,
+                &WikiCompilerEngine::parse_block, last_error_)) {
+            if (!last_error_.empty()) {
+                return false;
+            }
+            continue;
+        }
+        if (!const_compiler.get_last_error().empty()) {
+            last_error_ = const_compiler.get_last_error();
+            return false;
+        }
+
+        if (const_compiler.functions().try_parse_return(lines, index, writer)) {
+            continue;
+        }
+        if (!const_compiler.get_last_error().empty()) {
+            last_error_ = const_compiler.get_last_error();
+            return false;
         }
 
         if (try_parse_accordion(lines, index, target_brace_level, writer, const_compiler)) {

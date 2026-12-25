@@ -8,9 +8,14 @@ add_executable(wikic
     
     src/compiler/compiler_engine.cpp
     src/compiler/bytecode_emitter.cpp
+    src/compiler/function_block_compiler.cpp
     src/compiler/inline_parser.cpp
+    src/compiler/inline_func_call_parser.cpp
+    src/compiler/inline_syntax_utils.cpp
     src/compiler/variables/const_compiler.cpp
     src/compiler/variables/const_syntax_utils.cpp
+    src/compiler/variables/function_compiler.cpp
+    src/compiler/variables/function_syntax_parser.cpp
     src/compiler/variables/const_value_encoder.cpp
     src/compiler/variables/encoded_type_writer.cpp
     src/compiler/variables/variable_scope.cpp

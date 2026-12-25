@@ -21,4 +21,7 @@ enum class OpCode : uint8_t {
     VarUse        = 0x12,
     LetDecl       = 0x13,
     Reassign      = 0x14,
+    FunctionDecl  = 0x15,
+    ReturnStmt    = 0x16,
+    FunctionCall  = 0x17,
 };

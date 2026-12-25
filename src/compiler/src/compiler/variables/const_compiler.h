@@ -5,6 +5,7 @@
 #include <memory>
 #include "../bytecode_emitter.h"
 #include "variable_scope.h"
+#include "function_compiler.h"
 #include "type/type_info.h"
 
 class ConstCompiler {
@@ -15,10 +16,13 @@ class ConstCompiler {
 
         static std::string trim(const std::string& str);
         static std::vector<std::string> split_top_level_args(const std::string& input);
-        const std::string& get_last_error() const { return scope_.last_error(); }
+        const std::string& get_last_error() const;
+
+        FunctionCompiler& functions() { return function_compiler_; }
+        const FunctionCompiler& functions() const { return function_compiler_; }
 
     private:
-        VariableScope scope_;
+        FunctionCompiler function_compiler_;
 
         static bool is_array_or_object_literal(const std::string& val);
         static void parse_complex_value(

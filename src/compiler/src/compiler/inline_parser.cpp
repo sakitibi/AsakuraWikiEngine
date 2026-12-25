@@ -1,47 +1,7 @@
 #include "inline_parser.h"
+#include "inline_syntax_utils.h"
+#include "inline_func_call_parser.h"
 #include "../../../shared_include/opcode.h"
-#include <algorithm>
-#include <cctype>
-
-std::string InlineParser::trim(const std::string& str) {
-    size_t first = str.find_first_not_of(" \t\n\r");
-    if (first == std::string::npos) return "";
-    size_t last = str.find_last_not_of(" \t\n\r");
-    return str.substr(first, (last - first + 1));
-}
-
-std::string InlineParser::to_lower_ascii(std::string str) {
-    std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return str;
-}
-
-size_t InlineParser::find_matching_paren(const std::string& str, size_t open_pos) {
-    if (open_pos >= str.size() || str[open_pos] != '(') return std::string::npos;
-    int depth = 0;
-    for (size_t j = open_pos; j < str.size(); ++j) {
-        if (str[j] == '(') depth++;
-        else if (str[j] == ')') {
-            depth--;
-            if (depth == 0) return j;
-        }
-    }
-    return std::string::npos;
-}
-
-size_t InlineParser::find_matching_brace(const std::string& str, size_t open_pos) {
-    if (open_pos >= str.size() || str[open_pos] != '{') return std::string::npos;
-    int depth = 0;
-    for (size_t j = open_pos; j < str.size(); ++j) {
-        if (str[j] == '{') depth++;
-        else if (str[j] == '}') {
-            depth--;
-            if (depth == 0) return j;
-        }
-    }
-    return std::string::npos;
-}
 
 void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& writer) {
     size_t i = 0;
@@ -72,18 +32,18 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
             bool has_valid_brace = (brace_start != std::string::npos && (delim_pos == std::string::npos || brace_start < delim_pos));
 
             if (has_valid_paren && (!has_valid_brace || paren_start < brace_start)) {
-                std::string plugin_name = to_lower_ascii(input.substr(i + 1, paren_start - (i + 1)));
+                std::string plugin_name = InlineSyntaxUtils::to_lower_ascii(input.substr(i + 1, paren_start - (i + 1)));
 
                 if (plugin_name == "var-use") {
-                    size_t paren_end = find_matching_paren(input, paren_start);
+                    size_t paren_end = InlineSyntaxUtils::find_matching_paren(input, paren_start);
                     if (paren_end != std::string::npos && paren_end + 1 < input.size() && input[paren_end + 1] == ';') {
                         std::string args_part = input.substr(paren_start + 1, paren_end - paren_start - 1);
-                        std::string var_name = trim(args_part);
+                        std::string var_name = InlineSyntaxUtils::trim(args_part);
                         std::string var_path = "";
                         size_t comma = args_part.find(',');
                         if (comma != std::string::npos) {
-                            var_name = trim(args_part.substr(0, comma));
-                            var_path = trim(args_part.substr(comma + 1));
+                            var_name = InlineSyntaxUtils::trim(args_part.substr(0, comma));
+                            var_path = InlineSyntaxUtils::trim(args_part.substr(comma + 1));
                         }
                         writer.write_byte(static_cast<uint8_t>(OpCode::VarUse));
                         writer.write_raw_string(var_name);
@@ -92,23 +52,29 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                         i = paren_end + 2;
                         continue;
                     }
+                } else if (plugin_name == "func-call") {
+                    size_t next_i = i;
+                    if (InlineFuncCallParser::try_parse_and_emit(input, i, paren_start, writer, next_i)) {
+                        i = next_i;
+                        continue;
+                    }
                 } else if (plugin_name == "color" || plugin_name == "size" || plugin_name == "link") {
-                    size_t paren_end = find_matching_paren(input, paren_start);
+                    size_t paren_end = InlineSyntaxUtils::find_matching_paren(input, paren_start);
                     if (paren_end != std::string::npos && paren_end + 1 < input.size() && input[paren_end + 1] == '{') {
                         std::string args_part = input.substr(paren_start + 1, paren_end - paren_start - 1);
                         size_t content_start = paren_end + 1;
-                        size_t content_end = find_matching_brace(input, content_start);
+                        size_t content_end = InlineSyntaxUtils::find_matching_brace(input, content_start);
 
                         if (content_end != std::string::npos && content_end + 1 < input.size() && input[content_end + 1] == ';') {
                             std::string inner_content = input.substr(content_start + 1, content_end - content_start - 1);
 
                             if (plugin_name == "color") {
-                                std::string color = trim(args_part);
+                                std::string color = InlineSyntaxUtils::trim(args_part);
                                 std::string bg_color = "";
                                 size_t comma = args_part.find(',');
                                 if (comma != std::string::npos) {
-                                    color = trim(args_part.substr(0, comma));
-                                    bg_color = trim(args_part.substr(comma + 1));
+                                    color = InlineSyntaxUtils::trim(args_part.substr(0, comma));
+                                    bg_color = InlineSyntaxUtils::trim(args_part.substr(comma + 1));
                                 }
                                 writer.write_byte(static_cast<uint8_t>(OpCode::ColorText));
                                 writer.write_raw_string(color);
@@ -116,15 +82,15 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                                 parse_inline_recursive(inner_content, writer);
                             } else if (plugin_name == "size") {
                                 writer.write_byte(static_cast<uint8_t>(OpCode::SizeText));
-                                writer.write_raw_string(trim(args_part));
+                                writer.write_raw_string(InlineSyntaxUtils::trim(args_part));
                                 parse_inline_recursive(inner_content, writer);
                             } else if (plugin_name == "link") {
-                                std::string url = trim(args_part);
+                                std::string url = InlineSyntaxUtils::trim(args_part);
                                 std::string hover = "";
                                 size_t comma = args_part.find(',');
                                 if (comma != std::string::npos) {
-                                    url = trim(args_part.substr(0, comma));
-                                    hover = trim(args_part.substr(comma + 1));
+                                    url = InlineSyntaxUtils::trim(args_part.substr(0, comma));
+                                    hover = InlineSyntaxUtils::trim(args_part.substr(comma + 1));
                                 }
                                 writer.write_byte(static_cast<uint8_t>(OpCode::LinkText));
                                 writer.write_raw_string(url);
@@ -140,10 +106,10 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
             }
 
             if (has_valid_brace && (!has_valid_paren || brace_start < paren_start)) {
-                std::string plugin_name = to_lower_ascii(input.substr(i + 1, brace_start - (i + 1)));
+                std::string plugin_name = InlineSyntaxUtils::to_lower_ascii(input.substr(i + 1, brace_start - (i + 1)));
 
                 if (plugin_name == "bold" || plugin_name == "italic") {
-                    size_t content_end = find_matching_brace(input, brace_start);
+                    size_t content_end = InlineSyntaxUtils::find_matching_brace(input, brace_start);
                     if (content_end != std::string::npos && content_end + 1 < input.size() && input[content_end + 1] == ';') {
                         std::string inner_content = input.substr(brace_start + 1, content_end - brace_start - 1);
 
