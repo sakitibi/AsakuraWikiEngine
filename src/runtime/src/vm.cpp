@@ -52,6 +52,14 @@ namespace {
                 if (!VmStreamReader::read_u8(data, size, offset, field_code)) return;
                 skip_encoded_type_if_present(data, size, offset, field_code);
             }
+            uint8_t next_code = 0;
+            if (VmStreamReader::read_u8(data, size, offset, next_code)) {
+                if (next_code == 0x54) {
+                    skip_encoded_type_if_present(data, size, offset, next_code);
+                } else if (offset > 0) {
+                    offset--;
+                }
+            }
         } else if (first_code == 0x53) {
             uint8_t prim_code = 0;
             (void)VmStreamReader::read_u8(data, size, offset, prim_code);
@@ -179,10 +187,7 @@ std::string WikiVM::render_node(
             std::string varName = VmStreamReader::read_string(data, size, offset);
 
             uint8_t type_code = 0x01;
-            if (!VmStreamReader::read_u8(data, size, offset, type_code)) {
-                offset = size;
-                return "";
-            }
+            if (!VmStreamReader::read_u8(data, size, offset, type_code)) break;
 
             std::string varType;
             if (type_code == TYPE_CODE_EXTENDED_NAME) {
@@ -199,10 +204,7 @@ std::string WikiVM::render_node(
             }
 
             uint16_t val_size = 0;
-            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) {
-                offset = size;
-                return "";
-            }
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
 
             size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
             ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
@@ -217,10 +219,7 @@ std::string WikiVM::render_node(
             std::string varName = VmStreamReader::read_string(data, size, offset);
 
             uint16_t val_size = 0;
-            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) {
-                offset = size;
-                return "";
-            }
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
 
             size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
             ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(

@@ -15,12 +15,18 @@ add_executable(wiki_runtime
     src/vm_stream_reader.cpp
 )
 
+target_compile_options(wiki_runtime PRIVATE
+    -g
+    -O0
+)
+
 target_link_options(wiki_runtime PRIVATE
     "SHELL:-s WASM=1"
     "SHELL:-s EXPORTED_FUNCTIONS=['_render_wiki','_malloc','_free']"
     "SHELL:-s EXPORTED_RUNTIME_METHODS=['ccall','HEAPU8']"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
-    "-O3"
+    -g
+    -O0
 )
 
 set_target_properties(wiki_runtime PROPERTIES
