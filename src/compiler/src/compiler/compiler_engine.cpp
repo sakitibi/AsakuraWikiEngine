@@ -56,8 +56,11 @@ bool WikiCompilerEngine::parse_block(
             }
             continue;
         }
-        if (!const_compiler.get_last_error().empty()) {
-            last_error_ = const_compiler.get_last_error();
+        
+        if (try_parse_accordion(lines, index, target_brace_level, writer, const_compiler)) {
+            continue;
+        }
+        if (!WikiCompilerEngine::get_last_error().empty()) {
             return false;
         }
 
@@ -149,8 +152,10 @@ bool WikiCompilerEngine::try_parse_accordion(
     if (!parse_block(lines, index, brace_level, children_writer, const_compiler)) {
         if (!const_compiler.get_last_error().empty()) {
             last_error_ = const_compiler.get_last_error();
+        } else if (last_error_.empty()) {
+            last_error_ = "Failed to parse inside #accordion block";
         }
-        return true;
+        return false;
     }
 
     writer.write_byte(static_cast<uint8_t>(OpCode::Accordion));
