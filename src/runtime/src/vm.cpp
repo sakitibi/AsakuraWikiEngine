@@ -179,7 +179,10 @@ std::string WikiVM::render_node(
             std::string varName = VmStreamReader::read_string(data, size, offset);
 
             uint8_t type_code = 0x01;
-            if (!VmStreamReader::read_u8(data, size, offset, type_code)) break;
+            if (!VmStreamReader::read_u8(data, size, offset, type_code)) {
+                offset = size;
+                return "";
+            }
 
             std::string varType;
             if (type_code == TYPE_CODE_EXTENDED_NAME) {
@@ -196,7 +199,10 @@ std::string WikiVM::render_node(
             }
 
             uint16_t val_size = 0;
-            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) {
+                offset = size;
+                return "";
+            }
 
             size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
             ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
@@ -211,7 +217,10 @@ std::string WikiVM::render_node(
             std::string varName = VmStreamReader::read_string(data, size, offset);
 
             uint16_t val_size = 0;
-            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) break;
+            if (!VmStreamReader::read_u16_le(data, size, offset, val_size)) {
+                offset = size;
+                return "";
+            }
 
             size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
             ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(

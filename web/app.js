@@ -40,20 +40,24 @@ Module.onRuntimeInitialized = () => {
             }
 
             const bufferPtr = Module._malloc(byteArray.length);
-            Module.HEAPU8.set(byteArray, bufferPtr);
+            if (!bufferPtr) {
+                throw new Error("Wasm メモリの確保に失敗しました。");
+            }
 
-            const htmlPtr = Module.ccall(
-                'render_wiki',
-                'string',
-                ['string', 'array', 'number'],
-                ['emerald', byteArray, byteArray.length]
-            );
+            try {
+                Module.HEAPU8.set(byteArray, bufferPtr);
 
-            const renderedHtml = htmlPtr;
+                const renderedHtml = Module.ccall(
+                    'render_wiki',
+                    'string',
+                    ['string', 'number', 'number'],
+                    ['emerald', bufferPtr, byteArray.length]
+                );
 
-            Module._free(bufferPtr);
-
-            previewContainer.innerHTML = renderedHtml;
+                previewContainer.innerHTML = renderedHtml;
+            } finally {
+                Module._free(bufferPtr);
+            }
 
         } catch (error) {
             console.error("Wasm rendering error:", error);

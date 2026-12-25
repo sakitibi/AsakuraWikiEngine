@@ -3,7 +3,6 @@
 #include "const_value.h"
 #include <string>
 #include <map>
-#include <cstddef>
 #include <cstdint>
 
 class WikiVM {

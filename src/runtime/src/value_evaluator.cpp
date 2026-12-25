@@ -31,37 +31,51 @@ ConstValue ValueEvaluator::evaluate_complex_value(
     const NodeRenderer& render_node
 ) {
     ConstValue val;
-    if (!data || offset >= end_offset || offset >= size) return val;
+    if (!data || size == 0) return val;
+    if (end_offset > size) end_offset = size;
+    if (offset >= end_offset) return val;
 
     uint8_t marker = data[offset++];
     if (marker == 0x51) {
         val.type = ValueType::Array;
-        if (offset + 2 > size || offset + 2 > end_offset) return val;
+        if (offset + 2 > end_offset) {
+            offset = end_offset;
+            return val;
+        }
         uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
         offset += 2;
 
-        for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+        for (uint16_t i = 0; i < count && offset < end_offset; ++i) {
             size_t before = offset;
             val.array_elements.push_back(
                 evaluate_complex_value(design_color, data, size, offset, end_offset, constants, render_node)
             );
-            if (offset <= before) break;
+            if (offset <= before) {
+                offset = end_offset;
+                break;
+            }
         }
     }
     else if (marker == 0x52) {
         val.type = ValueType::Object;
-        if (offset + 2 > size || offset + 2 > end_offset) return val;
+        if (offset + 2 > end_offset) {
+            offset = end_offset;
+            return val;
+        }
         uint16_t count = static_cast<uint16_t>(data[offset] | (data[offset + 1] << 8));
         offset += 2;
 
-        for (uint16_t i = 0; i < count && offset < end_offset && offset < size; ++i) {
+        for (uint16_t i = 0; i < count && offset < end_offset; ++i) {
             size_t before = offset;
-            std::string key = read_string(data, size, offset);
+            std::string key = read_string(data, end_offset, offset);
             ConstValue fieldVal = evaluate_complex_value(
                 design_color, data, size, offset, end_offset, constants, render_node
             );
             val.object_fields[key] = fieldVal;
-            if (offset <= before) break;
+            if (offset <= before) {
+                offset = end_offset;
+                break;
+            }
         }
     }
     else if (marker == 0x53) {
@@ -70,7 +84,9 @@ ConstValue ValueEvaluator::evaluate_complex_value(
         );
     }
     else {
-        offset--;
+        if (offset > 0) {
+            offset--;
+        }
     }
 
     return val;
