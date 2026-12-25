@@ -3,7 +3,7 @@
 #include "inline_func_call_parser.h"
 #include "../../../shared_include/opcode.h"
 
-void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& writer) {
+void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& writer, const std::shared_ptr<VariableScope>& scope) {
     size_t i = 0;
     while (i < input.size()) {
         while (i < input.size() && (input[i] == ' ' || input[i] == '\t' || input[i] == '\r' || input[i] == '\n')) {
@@ -54,7 +54,7 @@ void InlineParser::parse_inline_recursive(std::string input, BytecodeEmitter& wr
                     }
                 } else if (plugin_name == "func-call") {
                     size_t next_i = i;
-                    if (InlineFuncCallParser::try_parse_and_emit(input, i, paren_start, writer, next_i)) {
+                    if (InlineFuncCallParser::try_parse_and_emit(input, i, paren_start, writer, next_i, scope)) {
                         i = next_i;
                         continue;
                     }

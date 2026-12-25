@@ -2,6 +2,7 @@
 #include "const_value_encoder.h"
 #include "const_syntax_utils.h"
 #include "type/type_parser.h"
+#include "encoded_type_writer.h"
 #include "../../../../shared_include/opcode.h"
 #include <utility>
 
@@ -107,8 +108,13 @@ bool FunctionCompiler::try_parse_function_header(
     header_writer.write_byte(static_cast<uint8_t>(OpCode::FunctionDecl));
     header_writer.write_raw_string(out_header.func_name);
     ConstValueEncoder::write_u16_le(header_writer, static_cast<uint16_t>(parsed_params.size()));
-    for (const auto& kv : parsed_params) {
-        header_writer.write_raw_string(kv.first);
+    for (size_t i = 0; i < parsed_params.size(); ++i) {
+        header_writer.write_raw_string(parsed_params[i].first);
+        EncodedTypeWriter::write_encoded_type(
+            header_writer,
+            parsed_params[i].second,
+            out_header.params[i].type_str
+        );
     }
 
     index++;
@@ -184,12 +190,8 @@ bool FunctionCompiler::try_emit_func_call_for_type(
         return false;
     }
 
-    if (call.args.size() != fn->params.size()) {
-        last_error_ = "Argument count mismatch for function: " + call.func_name;
-        current_scope_->set_error(last_error_);
-        return false;
-    }
-
+    std::vector<std::shared_ptr<TypeInfo>> resolved_arg_types;
+    resolved_arg_types.reserve(call.args.size());
     for (size_t i = 0; i < call.args.size(); ++i) {
         auto arg_type = current_scope_->resolve_target_type(call.args[i]);
         if (!arg_type) {
@@ -202,6 +204,7 @@ bool FunctionCompiler::try_emit_func_call_for_type(
             current_scope_->set_error(last_error_);
             return false;
         }
+        resolved_arg_types.push_back(arg_type);
     }
 
     if (expected_type && !VariableScope::are_types_equal(fn->return_type, expected_type)) {
@@ -213,8 +216,9 @@ bool FunctionCompiler::try_emit_func_call_for_type(
     writer.write_byte(static_cast<uint8_t>(OpCode::FunctionCall));
     writer.write_raw_string(call.func_name);
     ConstValueEncoder::write_u16_le(writer, static_cast<uint16_t>(call.args.size()));
-    for (const auto& arg : call.args) {
-        writer.write_raw_string(arg);
+    for (size_t i = 0; i < call.args.size(); ++i) {
+        writer.write_raw_string(call.args[i]);
+        EncodedTypeWriter::write_encoded_type(writer, resolved_arg_types[i], "string");
     }
     return true;
 }

@@ -178,6 +178,10 @@ void WikiDecompilerEngine::parse_bytecode_recursive(
                 FunctionDecompiler::decompile_return_stmt(data, size, offset, output);
                 break;
 
+            case OpCode::FunctionCall:
+                FunctionDecompiler::decompile_function_call(data, size, offset, output);
+                break;
+
             default:
                 break;
         }
