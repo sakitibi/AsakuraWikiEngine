@@ -1,5 +1,6 @@
 #include "function_compiler.h"
 #include "const_value_encoder.h"
+#include "const_syntax_utils.h"
 #include "type/type_parser.h"
 #include "../../../../shared_include/opcode.h"
 #include <utility>
@@ -52,7 +53,16 @@ bool FunctionCompiler::try_parse_function_header(
 ) {
     last_error_.clear();
     if (index < 0 || index >= static_cast<int>(lines.size())) return false;
-    if (!FunctionSyntaxParser::is_function_header_line(lines[index], out_header, out_brace_level)) {
+
+    std::string trimmed = ConstSyntaxUtils::trim(lines[index]);
+    bool looks_like_function = (trimmed.rfind("#function(", 0) == 0);
+
+    std::string syntax_err;
+    if (!FunctionSyntaxParser::is_function_header_line(lines[index], out_header, out_brace_level, &syntax_err)) {
+        if (looks_like_function) {
+            last_error_ = syntax_err.empty() ? "Invalid #function header syntax" : syntax_err;
+            current_scope_->set_error(last_error_);
+        }
         return false;
     }
 
@@ -112,8 +122,17 @@ bool FunctionCompiler::try_parse_return(
 ) {
     last_error_.clear();
     if (index < 0 || index >= static_cast<int>(lines.size())) return false;
+
+    std::string trimmed = ConstSyntaxUtils::trim(lines[index]);
+    bool looks_like_return = (trimmed.rfind("#return(", 0) == 0);
+
     std::string target;
-    if (!FunctionSyntaxParser::parse_return_statement(lines[index], target)) {
+    std::string syntax_err;
+    if (!FunctionSyntaxParser::parse_return_statement(lines[index], target, &syntax_err)) {
+        if (looks_like_return) {
+            last_error_ = syntax_err.empty() ? "Invalid #return statement syntax" : syntax_err;
+            current_scope_->set_error(last_error_);
+        }
         return false;
     }
 

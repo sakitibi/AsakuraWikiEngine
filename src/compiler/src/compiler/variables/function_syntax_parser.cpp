@@ -2,10 +2,27 @@
 #include "const_syntax_utils.h"
 #include <cctype>
 
+namespace {
+    void set_syntax_error(std::string* error_out, const std::string& msg) {
+        if (error_out) {
+            *error_out = msg;
+        }
+    }
+}
+
 bool FunctionSyntaxParser::is_function_header_line(
     const std::string& line,
     ParsedFunctionHeader& out_header,
     int& out_brace_level
+) {
+    return is_function_header_line(line, out_header, out_brace_level, nullptr);
+}
+
+bool FunctionSyntaxParser::is_function_header_line(
+    const std::string& line,
+    ParsedFunctionHeader& out_header,
+    int& out_brace_level,
+    std::string* error_out
 ) {
     std::string trimmed = ConstSyntaxUtils::trim(line);
     const std::string prefix = "#function(";
@@ -40,6 +57,7 @@ bool FunctionSyntaxParser::is_function_header_line(
     }
 
     if (paren_close == std::string::npos) {
+        set_syntax_error(error_out, "Unclosed '(' in #function header");
         return false;
     }
 
@@ -50,16 +68,19 @@ bool FunctionSyntaxParser::is_function_header_line(
         brace_count++;
     }
     if (brace_count < 2) {
+        set_syntax_error(error_out, "#function header must open with at least '{{'");
         return false;
     }
     std::string trailing = ConstSyntaxUtils::trim(trimmed.substr(b + brace_count));
     if (!trailing.empty()) {
+        set_syntax_error(error_out, "Unexpected trailing characters after #function opening braces");
         return false;
     }
 
     std::string header_args = trimmed.substr(prefix.size(), paren_close - prefix.size());
     auto args = ConstSyntaxUtils::split_top_level_args(header_args);
     if (args.size() < 2) {
+        set_syntax_error(error_out, "#function requires at least function name and return type");
         return false;
     }
 
@@ -68,6 +89,7 @@ bool FunctionSyntaxParser::is_function_header_line(
     out_header.params.clear();
 
     if (out_header.func_name.empty() || out_header.return_type_str.empty()) {
+        set_syntax_error(error_out, "#function name and return type must not be empty");
         return false;
     }
 
@@ -89,12 +111,14 @@ bool FunctionSyntaxParser::is_function_header_line(
             }
         }
         if (colon_pos == std::string::npos) {
+            set_syntax_error(error_out, "Parameter missing ':' type annotation in #function: " + p_str);
             return false;
         }
         ParsedFunctionParamSyntax param;
         param.name = ConstSyntaxUtils::trim(p_str.substr(0, colon_pos));
         param.type_str = ConstSyntaxUtils::trim(p_str.substr(colon_pos + 1));
         if (param.name.empty() || param.type_str.empty()) {
+            set_syntax_error(error_out, "Invalid parameter name or type in #function: " + p_str);
             return false;
         }
         out_header.params.push_back(param);
@@ -105,28 +129,52 @@ bool FunctionSyntaxParser::is_function_header_line(
 }
 
 bool FunctionSyntaxParser::parse_return_statement(const std::string& line, std::string& out_target) {
+    return parse_return_statement(line, out_target, nullptr);
+}
+
+bool FunctionSyntaxParser::parse_return_statement(
+    const std::string& line,
+    std::string& out_target,
+    std::string* error_out
+) {
     std::string trimmed = ConstSyntaxUtils::trim(line);
     const std::string prefix = "#return(";
     if (trimmed.rfind(prefix, 0) != 0) {
         return false;
     }
 
-    size_t close_pos = trimmed.find(')', prefix.size());
+    int depth = 1;
+    size_t close_pos = std::string::npos;
+    for (size_t i = prefix.size(); i < trimmed.size(); ++i) {
+        if (trimmed[i] == '(') depth++;
+        else if (trimmed[i] == ')') {
+            depth--;
+            if (depth == 0) {
+                close_pos = i;
+                break;
+            }
+        }
+    }
+
     if (close_pos == std::string::npos) {
+        set_syntax_error(error_out, "Unclosed '(' in #return statement");
         return false;
     }
 
     std::string trailing = ConstSyntaxUtils::trim(trimmed.substr(close_pos + 1));
     if (!trailing.empty() && trailing != ";") {
+        set_syntax_error(error_out, "Unexpected trailing characters after #return(...)");
         return false;
     }
 
     std::string target = ConstSyntaxUtils::trim(trimmed.substr(prefix.size(), close_pos - prefix.size()));
     if (target.empty()) {
+        set_syntax_error(error_out, "#return target must not be empty");
         return false;
     }
     if (target.front() == '"' || target.front() == '\'' ||
         target.front() == '[' || target.front() == '{') {
+        set_syntax_error(error_out, "#return target must not be a literal: " + target);
         return false;
     }
     bool all_digits_or_dot = true;
@@ -137,6 +185,7 @@ bool FunctionSyntaxParser::parse_return_statement(const std::string& line, std::
         }
     }
     if (all_digits_or_dot) {
+        set_syntax_error(error_out, "#return target must not be a numeric literal: " + target);
         return false;
     }
 
