@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <cmath>
 #include <cctype>
+#include <charconv>
+#include <system_error>
 
 namespace {
     std::string to_lower_ascii(const std::string& s) {
@@ -21,6 +23,13 @@ namespace {
         if (end_ptr == s.c_str() || *end_ptr != '\0') return false;
         return std::isfinite(val);
     }
+
+    bool is_valid_int64_literal(const std::string& s) {
+        if (s.empty()) return false;
+        long long parsed = 0;
+        auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), parsed, 10);
+        return ec == std::errc{} && ptr == (s.data() + s.size());
+    }
 }
 
 bool TypeValidator::validate_key_against_type(const std::string& key, std::shared_ptr<TypeInfo> key_type) {
@@ -34,13 +43,7 @@ bool TypeValidator::validate_key_against_type(const std::string& key, std::share
     } else if (tName == "number") {
         return is_valid_number_literal(key);
     } else {
-        try {
-            size_t idx = 0;
-            std::stoll(key, &idx);
-            return idx == key.size();
-        } catch (...) {
-            return false;
-        }
+        return is_valid_int64_literal(key);
     }
 }
 
@@ -63,13 +66,7 @@ bool TypeValidator::validate_value_against_type(const std::string& raw_value, st
             } else if (tName == "number") {
                 return is_valid_number_literal(val);
             } else {
-                try {
-                    size_t idx = 0;
-                    std::stoll(val, &idx);
-                    return idx == val.size();
-                } catch (...) {
-                    return false;
-                }
+                return is_valid_int64_literal(val);
             }
         }
         case Type::Array: {
