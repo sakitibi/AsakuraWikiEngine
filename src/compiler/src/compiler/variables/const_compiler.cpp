@@ -205,7 +205,11 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
     if (!function_compiler_.try_emit_func_call_for_type(parsed.raw_value, pass_type, value_writer, handled_as_call)) {
         return false;
     }
+    bool handled_as_var = false;
     if (!handled_as_call) {
+        try_emit_variable_ref(parsed.raw_value, scope, value_writer, handled_as_var);
+    }
+    if (!handled_as_call && !handled_as_var) {
         parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
     }
 
