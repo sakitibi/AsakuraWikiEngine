@@ -21,6 +21,7 @@ std::string BlockRenderer::render_aligned_line(
         }
         if (peek_op == OpCode::Heading1 || peek_op == OpCode::Heading2 || peek_op == OpCode::Heading3 ||
             peek_op == OpCode::Accordion || peek_op == OpCode::ConstDecl ||
+            peek_op == OpCode::LetDecl || peek_op == OpCode::Reassign ||
             peek_op == OpCode::CenterAlign || peek_op == OpCode::RightAlign || peek_op == OpCode::LeftAlign) {
             break;
         }

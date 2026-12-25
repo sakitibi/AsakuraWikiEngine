@@ -49,6 +49,16 @@ ConstValue PathResolver::resolve(
             if (resolved_idx.empty()) return ConstValue{};
 
             if (current.type == ValueType::Array) {
+                bool is_digits = !resolved_idx.empty() && resolved_idx.size() <= 18;
+                for (char ch : resolved_idx) {
+                    if (ch < '0' || ch > '9') {
+                        is_digits = false;
+                        break;
+                    }
+                }
+                if (!is_digits) {
+                    return ConstValue{};
+                }
                 try {
                     size_t parsed_len = 0;
                     long long signed_index = std::stoll(resolved_idx, &parsed_len, 10);
