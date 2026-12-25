@@ -125,6 +125,9 @@ bool WikiCompilerEngine::try_parse_accordion(
 
     BytecodeEmitter children_writer;
     if (!parse_block(lines, index, brace_level, children_writer, const_compiler)) {
+        if (!const_compiler.get_last_error().empty()) {
+            last_error_ = const_compiler.get_last_error();
+        }
         return true;
     }
 
