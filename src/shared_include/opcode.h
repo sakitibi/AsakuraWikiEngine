@@ -19,4 +19,6 @@ enum class OpCode : uint8_t {
     ItalicText    = 0x10,
     ConstDecl     = 0x11,
     VarUse        = 0x12,
+    LetDecl       = 0x13,
+    Reassign      = 0x14,
 };

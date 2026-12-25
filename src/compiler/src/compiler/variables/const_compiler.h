@@ -2,14 +2,23 @@
 
 #include <string>
 #include <vector>
-#include <unordered_set>
 #include <memory>
 #include "../bytecode_emitter.h"
+#include "variable_scope.h"
 #include "type/type_info.h"
 
 class ConstCompiler {
+    public:
+        bool try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
+        bool try_parse_let(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
+        bool try_parse_reassign(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
+
+        static std::string trim(const std::string& str);
+        static std::vector<std::string> split_top_level_args(const std::string& input);
+        const std::string& get_last_error() const { return scope_.last_error(); }
+
     private:
-        std::unordered_set<std::string> declared_constants;
+        VariableScope scope_;
 
         static bool is_array_or_object_literal(const std::string& val);
         static void parse_complex_value(
@@ -19,8 +28,12 @@ class ConstCompiler {
             const std::string& primitive_type_name = "string",
             const std::shared_ptr<TypeInfo>& expected_type = nullptr
         );
-    public:
-        bool try_parse_const(const std::vector<std::string>& lines, int& index, BytecodeEmitter& writer);
-        static std::string trim(const std::string& str);
-        static std::vector<std::string> split_top_level_args(const std::string& input);
+        bool emit_declaration(
+            const std::string& var_name,
+            const std::string& var_type_str,
+            const std::string& raw_value,
+            VariableKind kind,
+            uint8_t opcode,
+            BytecodeEmitter& writer
+        );
 };

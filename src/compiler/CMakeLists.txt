@@ -12,6 +12,8 @@ add_executable(wikic
     src/compiler/variables/const_compiler.cpp
     src/compiler/variables/const_syntax_utils.cpp
     src/compiler/variables/const_value_encoder.cpp
+    src/compiler/variables/encoded_type_writer.cpp
+    src/compiler/variables/variable_scope.cpp
     src/compiler/variables/type/type_parser.cpp
     src/compiler/variables/type/type_validator.cpp
 
