@@ -107,7 +107,7 @@ void InlineDecompiler::parse_inline_bytecode(
             }
 
             case OpCode::FunctionCall:
-                FunctionDecompiler::decompile_function_call(data, size, offset, output);
+                FunctionDecompiler::decompile_function_call(data, size, offset, output, end_offset);
                 break;
 
             default:

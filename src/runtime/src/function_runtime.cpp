@@ -20,6 +20,37 @@ namespace {
         offset += 4;
         return true;
     }
+
+    void skip_encoded_type(const uint8_t* data, size_t size, size_t& offset) {
+        uint8_t tag = 0;
+        if (!VmStreamReader::read_u8(data, size, offset, tag)) {
+            return;
+        }
+
+        if (tag == 0x53) {
+            uint8_t prim_code = 0;
+            (void)VmStreamReader::read_u8(data, size, offset, prim_code);
+        } else if (tag == 0x51) {
+            uint16_t count = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, count)) return;
+            for (uint16_t i = 0; i < count && offset < size; ++i) {
+                skip_encoded_type(data, size, offset);
+            }
+        } else if (tag == 0x54) {
+            skip_encoded_type(data, size, offset);
+            skip_encoded_type(data, size, offset);
+        } else if (tag == 0x52) {
+            uint16_t field_count = 0;
+            if (!VmStreamReader::read_u16_le(data, size, offset, field_count)) return;
+            for (uint16_t i = 0; i < field_count && offset < size; ++i) {
+                (void)VmStreamReader::read_string(data, size, offset);
+                skip_encoded_type(data, size, offset);
+            }
+            if (offset < size && data[offset] == 0x54) {
+                skip_encoded_type(data, size, offset);
+            }
+        }
+    }
 }
 
 const VmFunctionDef* FunctionRuntime::find_function(
@@ -83,6 +114,8 @@ void FunctionRuntime::handle_function_decl(
     size_t& offset
 ) {
     std::string func_name = VmStreamReader::read_string(ctx.data, ctx.size, offset);
+    skip_encoded_type(ctx.data, ctx.size, offset);
+
     uint16_t param_count = 0;
     if (!VmStreamReader::read_u16_le(ctx.data, ctx.size, offset, param_count)) {
         offset = ctx.size;
@@ -93,6 +126,7 @@ void FunctionRuntime::handle_function_decl(
     params.reserve(param_count);
     for (uint16_t i = 0; i < param_count && offset < ctx.size; ++i) {
         params.push_back(VmStreamReader::read_string(ctx.data, ctx.size, offset));
+        skip_encoded_type(ctx.data, ctx.size, offset);
     }
 
     uint32_t body_size = 0;
@@ -124,9 +158,10 @@ void FunctionRuntime::handle_return_stmt(
     size_t& offset
 ) {
     std::string target = VmStreamReader::read_string(ctx.data, ctx.size, offset);
-    if (!ctx.globals) return;
+    static const std::map<std::string, ConstValue> empty_globals;
+    const auto& globals_ref = ctx.globals ? *ctx.globals : empty_globals;
 
-    ctx.return_value = eval_target_path(target, *ctx.globals, ctx.locals);
+    ctx.return_value = eval_target_path(target, globals_ref, ctx.locals);
     ctx.has_returned = true;
 }
 
@@ -146,10 +181,17 @@ ConstValue FunctionRuntime::invoke_function_call(
         return ConstValue{};
     }
 
-    std::vector<ConstValue> evaluated_args;
-    evaluated_args.reserve(arg_count);
-    for (uint16_t i = 0; i < arg_count; ++i) {
+    std::vector<std::string> arg_exprs;
+    arg_exprs.reserve(arg_count);
+    for (uint16_t i = 0; i < arg_count && offset < size; ++i) {
         std::string arg_expr = VmStreamReader::read_string(data, size, offset);
+        skip_encoded_type(data, size, offset);
+        arg_exprs.push_back(std::move(arg_expr));
+    }
+
+    std::vector<ConstValue> evaluated_args;
+    evaluated_args.reserve(arg_exprs.size());
+    for (const auto& arg_expr : arg_exprs) {
         evaluated_args.push_back(eval_target_path(arg_expr, globals, locals));
     }
 

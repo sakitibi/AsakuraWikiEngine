@@ -119,7 +119,13 @@ void FunctionDecompiler::decompile_function_decl(
     if (end_offset == 0 || end_offset > size) end_offset = size;
 
     std::string func_name = BytecodeReader::read_length_and_string(data, end_offset, offset);
-    if (offset > end_offset) {
+    if (offset >= end_offset) {
+        offset = end_offset;
+        return;
+    }
+
+    std::string return_type = read_encoded_type_string(data, size, offset, end_offset);
+    if (offset >= end_offset) {
         offset = end_offset;
         return;
     }
@@ -137,8 +143,6 @@ void FunctionDecompiler::decompile_function_decl(
         std::string ptype = read_encoded_type_string(data, size, offset, end_offset);
         params.push_back(pname + ": " + ptype);
     }
-
-    std::string return_type = read_encoded_type_string(data, size, offset, end_offset);
 
     if (!BytecodeReader::can_read(data, end_offset, offset, 4)) {
         offset = end_offset;

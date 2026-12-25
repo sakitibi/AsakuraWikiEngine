@@ -2,6 +2,7 @@
 
 #include "const_value.h"
 #include "value_evaluator.h"
+#include "function_runtime.h"
 #include <string>
 #include <map>
 #include <cstdint>
@@ -14,7 +15,8 @@ class VmVariableExecutor {
             size_t size,
             size_t& offset,
             std::map<std::string, ConstValue>& constants,
-            const ValueEvaluator::NodeRenderer& render_node
+            const ValueEvaluator::NodeRenderer& render_node,
+            std::map<std::string, VmFunctionDef>* functions = nullptr
         );
 
         static std::string handle_let_decl(
@@ -23,7 +25,8 @@ class VmVariableExecutor {
             size_t size,
             size_t& offset,
             std::map<std::string, ConstValue>& constants,
-            const ValueEvaluator::NodeRenderer& render_node
+            const ValueEvaluator::NodeRenderer& render_node,
+            std::map<std::string, VmFunctionDef>* functions = nullptr
         );
 
         static std::string handle_reassign(
@@ -32,7 +35,8 @@ class VmVariableExecutor {
             size_t size,
             size_t& offset,
             std::map<std::string, ConstValue>& constants,
-            const ValueEvaluator::NodeRenderer& render_node
+            const ValueEvaluator::NodeRenderer& render_node,
+            std::map<std::string, VmFunctionDef>* functions = nullptr
         );
 
         static std::string handle_var_use(

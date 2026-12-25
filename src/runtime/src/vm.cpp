@@ -36,53 +36,87 @@ std::string WikiVM::render_node(
     if (!VmStreamReader::read_u8(data, size, offset, raw_op)) return "";
 
     OpCode op = static_cast<OpCode>(raw_op);
-    auto next_node = [&functions](
+
+    ValueEvaluator::NodeRenderer next_node_with_fns = [&functions](
+        const std::string& dc,
+        const uint8_t* d,
+        size_t s,
+        size_t& off,
+        std::map<std::string, ConstValue>& c,
+        std::map<std::string, VmFunctionDef>* fns
+    ) -> std::string {
+        std::map<std::string, VmFunctionDef>& target_fns = fns ? *fns : functions;
+        return WikiVM::render_node(dc, d, s, off, c, target_fns);
+    };
+
+    ValueEvaluator::NodeRenderer::result_type (*dummy_sig)(
+        const std::string&,
+        const uint8_t*,
+        size_t,
+        size_t&,
+        std::map<std::string, ConstValue>&
+    ) = nullptr;
+    (void)dummy_sig;
+
+    std::function<std::string(
+        const std::string&,
+        const uint8_t*,
+        size_t,
+        size_t&,
+        std::map<std::string, ConstValue>&
+    )> next_node_5 = [&next_node_with_fns](
         const std::string& dc,
         const uint8_t* d,
         size_t s,
         size_t& off,
         std::map<std::string, ConstValue>& c
-    ) {
-        return WikiVM::render_node(dc, d, s, off, c, functions);
+    ) -> std::string {
+        return next_node_with_fns(dc, d, s, off, c, nullptr);
     };
 
     switch (op) {
         case OpCode::TextBegin:
             return InlineRenderer::render_text(data, size, offset);
         case OpCode::CenterAlign:
-            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "center", next_node);
+            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "center", next_node_5);
         case OpCode::RightAlign:
-            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "right", next_node);
+            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "right", next_node_5);
         case OpCode::LeftAlign:
-            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "left", next_node);
+            return BlockRenderer::render_aligned_line(design_color, data, size, offset, constants, "left", next_node_5);
         case OpCode::ColorText:
-            return InlineRenderer::render_color(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_color(design_color, data, size, offset, constants, next_node_5);
         case OpCode::SizeText:
-            return InlineRenderer::render_size(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_size(design_color, data, size, offset, constants, next_node_5);
         case OpCode::Strikethrough:
-            return InlineRenderer::render_strikethrough(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_strikethrough(design_color, data, size, offset, constants, next_node_5);
         case OpCode::BoldText:
-            return InlineRenderer::render_bold(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_bold(design_color, data, size, offset, constants, next_node_5);
         case OpCode::ItalicText:
-            return InlineRenderer::render_italic(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_italic(design_color, data, size, offset, constants, next_node_5);
         case OpCode::LinkText:
-            return InlineRenderer::render_link(design_color, data, size, offset, constants, next_node);
+            return InlineRenderer::render_link(design_color, data, size, offset, constants, next_node_5);
         case OpCode::Heading1:
-            return BlockRenderer::render_heading(1, design_color, data, size, offset, constants, next_node);
+            return BlockRenderer::render_heading(1, design_color, data, size, offset, constants, next_node_5);
         case OpCode::Heading2:
-            return BlockRenderer::render_heading(2, design_color, data, size, offset, constants, next_node);
+            return BlockRenderer::render_heading(2, design_color, data, size, offset, constants, next_node_5);
         case OpCode::Heading3:
-            return BlockRenderer::render_heading(3, design_color, data, size, offset, constants, next_node);
+            return BlockRenderer::render_heading(3, design_color, data, size, offset, constants, next_node_5);
         case OpCode::ConstDecl:
-            return VmVariableExecutor::handle_const_decl(design_color, data, size, offset, constants, next_node);
+            return VmVariableExecutor::handle_const_decl(
+                design_color, data, size, offset, constants, next_node_with_fns, &functions
+            );
         case OpCode::Accordion:
-            return BlockRenderer::render_accordion(design_color, data, size, offset, constants, next_node);
+            return BlockRenderer::render_accordion(design_color, data, size, offset, constants, next_node_5);
         case OpCode::VarUse:
             return VmVariableExecutor::handle_var_use(data, size, offset, constants);
         case OpCode::LetDecl:
-            return VmVariableExecutor::handle_let_decl(design_color, data, size, offset, constants, next_node);
+            return VmVariableExecutor::handle_let_decl(
+                design_color, data, size, offset, constants, next_node_with_fns, &functions
+            );
         case OpCode::Reassign:
-            return VmVariableExecutor::handle_reassign(design_color, data, size, offset, constants, next_node);
+            return VmVariableExecutor::handle_reassign(
+                design_color, data, size, offset, constants, next_node_with_fns, &functions
+            );
         case OpCode::FunctionDecl: {
             VmExecContext ctx{design_color, data, size, &constants, nullptr, &functions, false, ConstValue{}};
             FunctionRuntime::handle_function_decl(ctx, offset);

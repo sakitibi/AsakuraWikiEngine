@@ -92,7 +92,8 @@ std::string VmVariableExecutor::handle_const_decl(
     size_t size,
     size_t& offset,
     std::map<std::string, ConstValue>& constants,
-    const ValueEvaluator::NodeRenderer& render_node
+    const ValueEvaluator::NodeRenderer& render_node,
+    std::map<std::string, VmFunctionDef>* functions
 ) {
     std::string varName = VmStreamReader::read_string(data, size, offset);
     bool type_ok = false;
@@ -104,7 +105,7 @@ std::string VmVariableExecutor::handle_const_decl(
 
     size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
     ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
-        design_color, data, size, offset, val_end, constants, render_node
+        design_color, data, size, offset, val_end, constants, render_node, functions
     );
     constants[varName] = ValueEvaluator::normalize_primitive_if_needed(evaluatedVal, varType);
 
@@ -118,7 +119,8 @@ std::string VmVariableExecutor::handle_let_decl(
     size_t size,
     size_t& offset,
     std::map<std::string, ConstValue>& constants,
-    const ValueEvaluator::NodeRenderer& render_node
+    const ValueEvaluator::NodeRenderer& render_node,
+    std::map<std::string, VmFunctionDef>* functions
 ) {
     std::string varName = VmStreamReader::read_string(data, size, offset);
     bool type_ok = false;
@@ -130,7 +132,7 @@ std::string VmVariableExecutor::handle_let_decl(
 
     size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
     ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
-        design_color, data, size, offset, val_end, constants, render_node
+        design_color, data, size, offset, val_end, constants, render_node, functions
     );
     constants[varName] = ValueEvaluator::normalize_primitive_if_needed(evaluatedVal, varType);
 
@@ -144,7 +146,8 @@ std::string VmVariableExecutor::handle_reassign(
     size_t size,
     size_t& offset,
     std::map<std::string, ConstValue>& constants,
-    const ValueEvaluator::NodeRenderer& render_node
+    const ValueEvaluator::NodeRenderer& render_node,
+    std::map<std::string, VmFunctionDef>* functions
 ) {
     std::string varName = VmStreamReader::read_string(data, size, offset);
 
@@ -153,7 +156,7 @@ std::string VmVariableExecutor::handle_reassign(
 
     size_t val_end = VmStreamReader::can_read(data, size, offset, val_size) ? (offset + val_size) : size;
     ConstValue evaluatedVal = ValueEvaluator::evaluate_complex_value(
-        design_color, data, size, offset, val_end, constants, render_node
+        design_color, data, size, offset, val_end, constants, render_node, functions
     );
 
     auto it = constants.find(varName);

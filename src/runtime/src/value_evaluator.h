@@ -1,11 +1,11 @@
 #pragma once
 
 #include "const_value.h"
-#include <string>
-#include <map>
-#include <cstddef>
+#include "function_runtime.h"
 #include <cstdint>
 #include <functional>
+#include <map>
+#include <string>
 
 class ValueEvaluator {
     public:
@@ -14,7 +14,8 @@ class ValueEvaluator {
             const uint8_t* data,
             size_t size,
             size_t& offset,
-            std::map<std::string, ConstValue>& constants
+            std::map<std::string, ConstValue>& constants,
+            std::map<std::string, VmFunctionDef>* functions
         )>;
 
         static ConstValue evaluate_complex_value(
@@ -24,7 +25,8 @@ class ValueEvaluator {
             size_t& offset,
             size_t end_offset,
             std::map<std::string, ConstValue>& constants,
-            const NodeRenderer& render_node
+            const NodeRenderer& render_node,
+            std::map<std::string, VmFunctionDef>* functions = nullptr
         );
 
         static ConstValue normalize_primitive_if_needed(
