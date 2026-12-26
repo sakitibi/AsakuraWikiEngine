@@ -97,11 +97,7 @@ bool ConstCompiler::emit_declaration(
     if (!function_compiler_.try_emit_func_call_for_type(raw_value, pass_type, value_writer, handled_as_call)) {
         return false;
     }
-    bool handled_as_var = false;
     if (!handled_as_call) {
-        try_emit_variable_ref(raw_value, scope, value_writer, handled_as_var);
-    }
-    if (!handled_as_call && !handled_as_var) {
         parse_complex_value(raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
     }
 
@@ -205,11 +201,7 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
     if (!function_compiler_.try_emit_func_call_for_type(parsed.raw_value, pass_type, value_writer, handled_as_call)) {
         return false;
     }
-    bool handled_as_var = false;
     if (!handled_as_call) {
-        try_emit_variable_ref(parsed.raw_value, scope, value_writer, handled_as_var);
-    }
-    if (!handled_as_call && !handled_as_var) {
         parse_complex_value(parsed.raw_value, value_writer, is_primitive_decl, primitive_type_name, pass_type);
     }
 
@@ -222,48 +214,5 @@ bool ConstCompiler::try_parse_reassign(const std::vector<std::string>& lines, in
     }
 
     index++;
-    return true;
-}
-
-bool ConstCompiler::try_emit_variable_ref(
-    const std::string& raw_value,
-    const std::shared_ptr<VariableScope>& scope,
-    BytecodeEmitter& writer,
-    bool& handled_as_var
-) {
-    handled_as_var = false;
-    if (!scope) return false;
-
-    std::string trimmed = trim(raw_value);
-    if (!trimmed.empty() && trimmed.back() == ';') {
-        trimmed = trim(trimmed.substr(0, trimmed.size() - 1));
-    }
-    if (trimmed.empty() || is_array_or_object_literal(trimmed)) {
-        return false;
-    }
-
-    ParsedFuncCallSyntax call;
-    if (FunctionSyntaxParser::parse_func_call_expr(trimmed, call)) {
-        return false;
-    }
-
-    if (!scope->resolve_target_type(trimmed)) {
-        return false;
-    }
-
-    size_t sep = trimmed.find_first_of(".[");
-    std::string root_name = (sep == std::string::npos)
-        ? trimmed
-        : trim(trimmed.substr(0, sep));
-    std::string rest_path = (sep == std::string::npos)
-        ? ""
-        : trimmed.substr(sep);
-
-    if (root_name.empty()) return false;
-
-    writer.write_byte(static_cast<uint8_t>(OpCode::VarUse));
-    writer.write_raw_string(root_name);
-    writer.write_raw_string(rest_path);
-    handled_as_var = true;
     return true;
 }

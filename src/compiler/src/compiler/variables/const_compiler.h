@@ -32,12 +32,6 @@ class ConstCompiler {
             const std::string& primitive_type_name = "string",
             const std::shared_ptr<TypeInfo>& expected_type = nullptr
         );
-        static bool try_emit_variable_ref(
-            const std::string& raw_value,
-            const std::shared_ptr<VariableScope>& scope,
-            BytecodeEmitter& writer,
-            bool& handled_as_var
-        );
         bool resolve_expression_type_match(
             const std::string& raw_value,
             const std::shared_ptr<TypeInfo>& expected_type,
