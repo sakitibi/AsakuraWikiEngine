@@ -5,7 +5,39 @@
 #include "function_syntax_parser.h"
 #include "type/type_parser.h"
 #include "type/type_validator.h"
+#include <cctype>
 #include "../../../../shared_include/opcode.h"
+
+namespace {
+    bool try_parse_var_use_expr(const std::string& expr, std::string& out_var_name, std::string& out_var_path) {
+        std::string trimmed = ConstSyntaxUtils::trim(expr);
+        if (!trimmed.empty() && trimmed.back() == ';') {
+            trimmed = ConstSyntaxUtils::trim(trimmed.substr(0, trimmed.size() - 1));
+        }
+
+        const std::string prefix = "&var-use(";
+        if (trimmed.size() < prefix.size() + 1 || trimmed.back() != ')') {
+            return false;
+        }
+        for (size_t i = 0; i < prefix.size(); ++i) {
+            if (std::tolower(static_cast<unsigned char>(trimmed[i])) !=
+                std::tolower(static_cast<unsigned char>(prefix[i]))) {
+                return false;
+            }
+        }
+
+        std::string inner = trimmed.substr(prefix.size(), trimmed.size() - prefix.size() - 1);
+        size_t comma = inner.find(',');
+        if (comma == std::string::npos) {
+            out_var_name = ConstSyntaxUtils::trim(inner);
+            out_var_path.clear();
+        } else {
+            out_var_name = ConstSyntaxUtils::trim(inner.substr(0, comma));
+            out_var_path = ConstSyntaxUtils::trim(inner.substr(comma + 1));
+        }
+        return !out_var_name.empty();
+    }
+}
 
 std::string ConstCompiler::trim(const std::string& str) {
     return ConstSyntaxUtils::trim(str);
@@ -51,6 +83,17 @@ bool ConstCompiler::resolve_expression_type_match(
         const FunctionEntry* fn = scope->find_function(call.func_name);
         if (!fn || !fn->return_type) return false;
         return VariableScope::are_types_equal(fn->return_type, expected_type);
+    }
+
+    std::string var_name;
+    std::string var_path;
+    if (try_parse_var_use_expr(trimmed, var_name, var_path)) {
+        std::string target_expr = var_path.empty()
+            ? var_name
+            : (var_path.front() == '[' || var_path.front() == '.' ? var_name + var_path : var_name + "." + var_path);
+        auto var_type = scope->resolve_target_type(target_expr);
+        if (!var_type) return false;
+        return VariableScope::are_types_equal(var_type, expected_type);
     }
 
     auto resolved = scope->resolve_target_type(trimmed);
